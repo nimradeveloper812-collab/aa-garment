@@ -520,7 +520,11 @@ export function Inquiry() {
               label="Message"
               name="message"
               defaultValue={
-                subject ? "I’d like to ask about " + subject.name + ". " : ""
+                subject?.preview
+                  ? `I’m interested in the ${subject.name} style preview. Could you share availability, sizes and pricing?`
+                  : subject
+                    ? "I’d like to ask about " + subject.name + ". "
+                    : ""
               }
               minLength={3}
               maxLength={2000}

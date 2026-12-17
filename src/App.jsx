@@ -7,7 +7,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { catalog, price, demo, whatsapp } from "./lib/catalog";
+import { catalog, storefront, price, demo, whatsapp } from "./lib/catalog";
 import {
   Context,
   CategoryPhoto,
@@ -110,7 +110,10 @@ function BrowsePanel({ mode, close, categories, products, helpLinks }) {
             {styles.map((p) => (
               <Link key={p.id} to={"/product/" + encodeURIComponent(p.slug)}>
                 <Photo p={p} />
-                <span>{p.name}</span>
+                <span>
+                  {p.name}
+                  {p.preview && <small className="block">Style preview</small>}
+                </span>
                 <Icon name="arrow" />
               </Link>
             ))}
@@ -184,7 +187,7 @@ export default function App() {
       const next = await catalog();
       if (seq.current === id) {
         loaded.current = true;
-        D(next);
+        D(storefront(next));
         F(false);
       }
     } catch {
@@ -271,10 +274,15 @@ export default function App() {
       </main>
     );
   const { settings: s, categories, products } = data;
+  const savedCount = saved.filter(
+    (id) =>
+      categories.some((c) => id === "collection:" + c.id) ||
+      products.some((p) => id === "product:" + p.id),
+  ).length;
   const product = products.find(
     (p) => "/product/" + encodeURIComponent(p.slug) === loc.pathname,
   );
-  const wa = whatsapp(s, product);
+  const wa = product?.preview ? "" : whatsapp(s, product);
   const helpLinks = (
     <div className="footlinks">
       <Link to="/about">About us</Link>
@@ -342,10 +350,10 @@ export default function App() {
           <Link
             className="bag"
             to="/saved"
-            aria-label={"Wishlist, " + saved.length + " saved"}
+            aria-label={"Wishlist, " + savedCount + " saved"}
           >
             <Icon name="heart" />
-            {saved.length > 0 && <b>{saved.length}</b>}
+            {savedCount > 0 && <b>{savedCount}</b>}
           </Link>
           <Link
             className="bag"
@@ -377,7 +385,7 @@ export default function App() {
         {[
           ["/", "Home", "home"],
           ["/shop", "Shop", "grid"],
-          ["/saved", "Wishlist", "heart", saved.length],
+          ["/saved", "Wishlist", "heart", savedCount],
           ["/track", "Track", "truck"],
           ["/cart", "Cart", "bag", cart.reduce((sum, x) => sum + x.qty, 0)],
         ].map(([to, label, icon, count]) => (

@@ -1713,3 +1713,119 @@ footer .footlinks a {
     scroll-behavior: auto;
   }
 }
+
+/* Catalogue navigation */
+.highlights {
+  border-top: 1px solid #e8d9d3;
+  padding-top: clamp(32px, 4vw, 68px);
+}
+.highlights h2 {
+  margin: 0;
+  font-size: clamp(38px, 3.65vw, 72px);
+}
+.highlights em {
+  color: #925367;
+}
+.highlights > .btn {
+  display: flex;
+  width: fit-content;
+  margin: 34px auto 0;
+}
+.departments {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 24px 0;
+}
+.departments button {
+  border: 1px solid #c6ada6;
+  padding: 8px 18px;
+  border-radius: 40px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--wine);
+  background: #fffdf9;
+}
+.departments button:hover {
+  background: #f6e9e5;
+}
+.departments button[aria-pressed="true"] {
+  background: var(--wine);
+  color: white;
+  border-color: var(--wine);
+}
+.previewNote {
+  color: #694c50;
+  max-width: 62ch;
+  margin-top: 12px;
+  line-height: 1.6;
+}
+.previewAction {
+  color: var(--wine);
+  font-size: 14px;
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+}
+.previewAction svg {
+  width: 16px;
+}
+.cards .badge {
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.5;
+  background: #fffdf9f5;
+}
+.previewFilters {
+  padding-block: 14px;
+  border-block: 1px solid #e8d9d3;
+}
+.previewFilters .resultCount {
+  margin-left: auto;
+  color: #68434a;
+}
+.cards article:has(.previewAction) .photo {
+  border-radius: 6px;
+}
+.cards article:has(.previewAction) a:hover .previewAction {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 680px) {
+  .departments {
+    gap: 6px;
+    margin: 18px 0;
+  }
+  .departments button {
+    font-size: 13px;
+    padding: 7px 12px;
+  }
+  .cards .badge {
+    top: 6px;
+    left: 6px;
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+  .cards .favorite {
+    top: 4px;
+    right: 4px;
+  }
+  .previewFilters select {
+    width: 65%;
+  }
+  .previewFilters .resultCount {
+    width: auto;
+  }
+  .previewNote {
+    font-size: 15px;
+  }
+  .styleName {
+    font-size: 20px;
+  }
+}
+@media (max-width: 365px) {
+  .cards article:has(.previewAction) .badge {
+    top: auto;
+    bottom: 6px;
+  }
+}
