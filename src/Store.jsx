@@ -212,7 +212,12 @@ function Saved() {
       </Helmet>
       <h1>Wishlist</h1>
       {styles.length + groups.length === 0 && (
-        <p>Tap the heart on a collection or style to save it on this device.</p>
+        <>
+          <p>
+            Tap the heart on a collection or style to save it on this device.
+          </p>
+          <Collections items={categories.slice(0, 5)} />
+        </>
       )}
       {styles.length > 0 && <Cards rows={styles} />}
       {groups.length > 0 && <Collections items={groups} />}
@@ -220,6 +225,113 @@ function Saved() {
         Explore the shop <Icon name="arrow" />
       </Link>
     </section>
+  );
+}
+const edits = [
+  {
+    label: "The sleepwear edit",
+    title: "Soft days,",
+    accent: "sweeter nights.",
+    copy: "Discover satin pyjamas, delicate lingerie and everyday essentials.",
+    image: "rose.jpg",
+    alt: "Rose satin pyjamas with ivory piping",
+  },
+  {
+    slug: "pjs",
+    label: "The pyjama edit",
+    title: "Slow mornings,",
+    accent: "midnight satin.",
+    copy: "Explore matching pyjama sets with contrast piping and relaxed silhouettes.",
+    image: "7.jpg",
+    alt: "Navy satin pyjamas with contrast piping",
+    action: "Explore pyjamas",
+  },
+  {
+    slug: "lingerie",
+    label: "The lingerie edit",
+    title: "Delicate lace,",
+    accent: "rich colours.",
+    copy: "Discover lace details and soft satin in our lingerie collection.",
+    image: "8.jpg",
+    alt: "Deep red satin slip with lace trim",
+    action: "Explore lingerie",
+  },
+];
+function Feature() {
+  const { categories, products } = useShop();
+  const [active, choose] = useState(0);
+  const slides = edits.filter(
+    (e) => !e.slug || categories.some((c) => c.slug === e.slug),
+  );
+  const slide = slides[active] || slides[0];
+  const category = categories.find((c) => c.slug === slide.slug);
+  return (
+    <section
+      className={"hero " + (slide.slug || "")}
+      aria-label="Featured collections"
+      aria-roledescription="carousel"
+    >
+      <img
+        key={slide.image}
+        src={assetHero.replace("rose.jpg", slide.image)}
+        alt={slide.alt}
+        fetchPriority="high"
+      />
+      <div>
+        <div aria-live="polite" aria-atomic="true">
+          <span className="label">
+            <Icon name="stars" />
+            {slide.label}
+          </span>
+          <h1>
+            {slide.title}
+            <br />
+            <em>{slide.accent}</em>
+          </h1>
+          <p>{slide.copy}</p>
+          <Link className="btn" to={category ? shop(category) : "/shop"}>
+            {slide.action ||
+              (products.length ? "Shop now" : "Explore collections")}{" "}
+            <Icon name="arrow" />
+          </Link>
+        </div>
+        {slides.length > 1 && (
+          <div className="slideControls">
+            {slides.map((item, i) => (
+              <button
+                key={item.label}
+                aria-label={item.label}
+                aria-pressed={item === slide}
+                onClick={() => choose(i)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+function FitGuide() {
+  return (
+    <details className="fit">
+      <summary>How to measure for your size</summary>
+      <p>Use a soft tape and keep it level. Leave room to breathe.</p>
+      <dl>
+        <dt>Bust</dt>
+        <dd>Measure around the fullest part of your chest.</dd>
+        <dt>Waist</dt>
+        <dd>Measure your natural waist, just above your navel.</dd>
+        <dt>Hips</dt>
+        <dd>Measure around the widest part of your hips.</dd>
+      </dl>
+      <p>
+        Fit varies by style. Ask us for the garment measurements before choosing
+        a size.
+      </p>
+      <Link className="underline" to="/inquiry">
+        Get sizing help
+      </Link>
+    </details>
   );
 }
 function Home() {
@@ -230,31 +342,7 @@ function Home() {
         title="Women’s sleepwear & lingerie"
         desc="Explore AA Garments Pakistan for satin pyjamas, lingerie, bridal sets and everyday essentials."
       />
-      <section className="hero">
-        <img
-          src={assetHero}
-          alt="Rose satin pyjamas with ivory piping"
-          fetchPriority="high"
-        />
-        <div>
-          <span className="label">
-            <Icon name="stars" /> The sleepwear edit
-          </span>
-          <h1>
-            Soft days,
-            <br />
-            <em>sweeter nights.</em>
-          </h1>
-          <p>
-            Discover satin pyjamas, delicate lingerie
-            <br /> and everyday essentials.
-          </p>
-          <Link className="btn" to="/shop">
-            {products.length ? "Shop now" : "Explore collections"}{" "}
-            <Icon name="arrow" />
-          </Link>
-        </div>
-      </section>
+      <Feature />
       {categories.length > 0 && (
         <section className="wrap">
           <Collections items={categories} rail />
@@ -294,6 +382,17 @@ function Home() {
 }
 const assetHero =
   location.protocol === "file:" ? "public/rose.jpg" : "/rose.jpg";
+export function matchesCategory(c, term) {
+  const synonyms = {
+    pjs: "pyjamas pajamas night suits sleepwear satin",
+    lingerie: "lace slips",
+    "bridal-sets": "robes wedding",
+    "winter-nightwear": "fleece warm",
+  };
+  return (c.name.toLowerCase() + " " + (synonyms[c.slug] || "")).includes(
+    term.trim().toLowerCase(),
+  );
+}
 function Shop() {
   const { products, categories } = useShop();
   const [q, set] = useSearchParams();
@@ -308,11 +407,7 @@ function Shop() {
     sort = q.get("sort");
   const cat = categories.find((c) => c.slug === filter);
   const term = (q.get("q") || "").trim().toLowerCase();
-  const groups = categories.filter(
-    (c) =>
-      c.name.toLowerCase().includes(term) ||
-      (c.slug === "pjs" && "pyjamas pajamas sleepwear".includes(term)),
-  );
+  const groups = categories.filter((c) => matchesCategory(c, term));
   if (
     !products.length ||
     (cat && !products.some((p) => p.category_id === cat.id))
@@ -339,6 +434,7 @@ function Shop() {
                 Ask about {cat.name}
               </Link>
               <Favorite item={cat} category />
+              <FitGuide />
             </div>
           </div>
         ) : (
@@ -519,6 +615,7 @@ function Product() {
         <p className="my-5 whitespace-pre-line">{p.description}</p>
         {p.in_stock && p.sizes?.length ? (
           <>
+            <FitGuide />
             <strong>Choose size</strong>
             <div className="flex flex-wrap gap-2 my-3">
               {p.sizes.map((s) => (
@@ -584,11 +681,21 @@ function Cart() {
     0,
   );
   return (
-    <section className="wrap max-w-3xl">
+    <section className={"wrap max-w-3xl" + (!items.length ? " center" : "")}>
       <Meta title="Your cart" />
-      <h1>Your cart</h1>
+      {items.length > 0 && <h1>Your cart</h1>}
       {!items.length ? (
-        <p>Your cart is empty.</p>
+        <div className="emptyBag">
+          <Icon name="bag" />
+          <h1>Your bag is empty</h1>
+          <p>
+            Browse the collections or revisit your{" "}
+            <Link className="underline" to="/saved">
+              wishlist
+            </Link>
+            .
+          </p>
+        </div>
       ) : (
         <>
           <button onClick={refresh} disabled={busy}>

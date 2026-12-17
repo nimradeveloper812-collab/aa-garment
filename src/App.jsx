@@ -10,6 +10,7 @@ import {
 import { catalog, price, demo, whatsapp } from "./lib/catalog";
 import {
   Context,
+  matchesCategory,
   Home,
   Saved,
   Shop,
@@ -33,6 +34,97 @@ function load() {
   } catch {
     return [];
   }
+}
+function BrowsePanel({ mode, close, categories, products, helpLinks }) {
+  const dialog = useRef(null);
+  const [term, setTerm] = useState("");
+  const navigate = useNavigate();
+  const searching = mode === "search";
+  const query = term.trim().toLowerCase();
+  const matches = categories.filter((c) => matchesCategory(c, query));
+  const styles = query
+    ? products
+        .filter(
+          (p) =>
+            p.name.toLowerCase().includes(query) ||
+            matches.some((c) => c.id === p.category_id),
+        )
+        .slice(0, 4)
+    : [];
+  useEffect(() => {
+    const node = dialog.current;
+    node.showModal();
+    node.querySelector("input")?.focus();
+    return () => node.close();
+  }, []);
+  return (
+    <dialog
+      className={"browse " + mode + "Panel"}
+      ref={dialog}
+      onCancel={close}
+      aria-label={searching ? "Search shop" : "Navigation"}
+      onClick={(e) => {
+        if (e.target === dialog.current) close();
+      }}
+    >
+      <div className="panelBody">
+        <div className="row">
+          <h2>{searching ? "Search" : "Menu"}</h2>
+          <button aria-label="Close" onClick={close}>
+            ×
+          </button>
+        </div>
+        {searching && (
+          <form
+            className="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              navigate(
+                query ? "/shop?q=" + encodeURIComponent(query) : "/shop",
+              );
+            }}
+          >
+            <input
+              type="search"
+              name="term"
+              placeholder="Search styles or collections"
+              aria-label="Search products"
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+            />
+            <button className="btn" aria-label="Show results">
+              <Icon name="arrow" />
+            </button>
+          </form>
+        )}
+        {styles.length > 0 && (
+          <>
+            <span className="label">Styles</span>
+            {styles.map((p) => (
+              <Link key={p.id} to={"/product/" + encodeURIComponent(p.slug)}>
+                {p.name}
+                <Icon name="arrow" />
+              </Link>
+            ))}
+          </>
+        )}
+        {matches.length > 0 && <span className="label">Collections</span>}
+        {matches.slice(0, searching && !query ? 5 : undefined).map((c) => (
+          <Link key={c.id} to={shop(c)}>
+            {c.name}
+            <Icon name="arrow" />
+          </Link>
+        ))}
+        {!styles.length && !matches.length && (
+          <p role="status">No matches. Try “pyjamas” or “bridal”.</p>
+        )}
+        <Link to="/shop">
+          Shop all <Icon name="arrow" />
+        </Link>
+        {!searching && helpLinks}
+      </div>
+    </dialog>
+  );
 }
 export default function App() {
   const [cart, setCart] = useState(load),
@@ -68,7 +160,6 @@ export default function App() {
     return () => window.removeEventListener("keydown", close);
   }, []);
   const loc = useLocation(),
-    nav = useNavigate(),
     seq = useRef(0),
     loaded = useRef(false);
   async function refresh() {
@@ -208,40 +299,18 @@ export default function App() {
           </Link>
           <Link className="bag" to="/cart" aria-label="Cart">
             <Icon name="bag" />
-            <b>{cart.reduce((s, x) => s + x.qty, 0)}</b>
+            {cart.length > 0 && <b>{cart.reduce((s, x) => s + x.qty, 0)}</b>}
           </Link>
         </div>
       </header>
-      {panel === "menu" && (
-        <div className="menu" onClick={() => P("")}>
-          <Link to="/shop">Shop all</Link>
-          {categories.map((c) => (
-            <Link key={c.id} to={shop(c)}>
-              {c.name}
-            </Link>
-          ))}
-          {helpLinks}
-        </div>
-      )}
-      {panel === "search" && (
-        <form
-          className="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            nav(
-              "/shop?q=" +
-                encodeURIComponent(e.target.elements.term.value.trim()),
-            );
-          }}
-        >
-          <input
-            autoFocus
-            name="term"
-            placeholder="Search products"
-            aria-label="Search products"
-          />
-          <button className="btn">Search</button>
-        </form>
+      {panel && (
+        <BrowsePanel
+          mode={panel}
+          close={() => P("")}
+          categories={categories}
+          products={products}
+          helpLinks={helpLinks}
+        />
       )}
       {notice && (
         <div role="status" className="center bg-rose-50">
