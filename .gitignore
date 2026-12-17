@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env*
+!.env.example
+supabase/.temp/
+*.log
+.stage1-test/
+artwork/
+Preview.html
+STAGE-*.md
+supabase/setup/install.txt

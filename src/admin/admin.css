@@ -1,0 +1,346 @@
+.owner {
+  background: #fbf7f9;
+  color: #301e29;
+  min-height: 100dvh;
+  padding: 0 5% 80px;
+  font:
+    16px/1.5 Arial,
+    sans-serif;
+  overflow-wrap: anywhere;
+  display: flow-root;
+}
+.owner :is(input, select, textarea, fieldset, div, section, form) {
+  min-width: 0;
+}
+.owner .adminBar,
+.owner .tools,
+.owner .bill,
+.owner .orderRow,
+.owner .productRow,
+.owner .galleryRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.owner .adminBar,
+.owner .bill,
+.owner .orderRow {
+  justify-content: space-between;
+}
+.owner .adminBar {
+  padding: 18px 0;
+  border-bottom: 1px solid #eedde7;
+  margin: auto;
+  max-width: 1280px;
+}
+.owner .wordmark {
+  font: 30px Georgia;
+  color: var(--wine);
+  letter-spacing: -1.4px;
+}
+.owner .wordmark small {
+  display: inline;
+  letter-spacing: 1px;
+  font: 600 10px Arial;
+  text-transform: uppercase;
+}
+.owner .workspace {
+  display: grid;
+  grid-template-columns: 188px minmax(0, 1fr);
+  gap: 4%;
+  max-width: 1280px;
+  margin: 32px auto;
+}
+.owner .adminMenu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-self: start;
+  position: sticky;
+  top: 22px;
+}
+.owner .adminMenu a,
+.owner .back {
+  padding: 12px 16px;
+  min-height: 46px;
+  border-radius: 13px;
+  display: block;
+  color: var(--wine);
+  font-weight: 600;
+}
+.owner .back {
+  padding-left: 0;
+}
+.owner h1,
+.owner h2 {
+  color: #681141;
+  font: normal clamp(32px, 4vw, 44px)/1.15 Georgia;
+  letter-spacing: -0.03em;
+  margin: 12px 0 18px;
+}
+.owner h2 {
+  font-size: 25px;
+  margin: 0 0 12px;
+}
+.owner small {
+  font-size: 14px;
+  color: #735763;
+  display: block;
+}
+.owner p {
+  margin: 12px 0;
+}
+.owner .panel {
+  display: block;
+  background: #fff;
+  border-radius: 20px;
+  border: 1px solid #efdee7;
+  padding: clamp(16px, 2vw, 26px);
+  margin: 14px 0;
+  box-shadow: 0 6px 20px #7b005506;
+}
+.owner .login {
+  margin: 10vh auto 0;
+  max-width: 430px;
+  padding: clamp(20px, 4vw, 38px);
+}
+.owner .login button {
+  width: 100%;
+  margin-top: 12px;
+}
+.owner .login small {
+  color: var(--wine);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 12px;
+}
+.owner .tools,
+.owner .productRow,
+.owner .orderRow {
+  display: flex;
+}
+.owner .tools {
+  margin: 10px 0;
+}
+.owner .tools :is(h1, b) {
+  margin-right: auto;
+}
+.owner .tools a,
+.owner button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  background: white;
+  border: 1px solid #d7afc4;
+  color: #780443;
+  padding: 10px 16px;
+  border-radius: 14px;
+  font: 600 15px/1.25 Arial;
+  min-height: 46px;
+  max-width: 100%;
+}
+.owner button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.owner .tools .primary,
+.owner .primary,
+.owner .adminMenu .active,
+.owner button[aria-pressed="true"] {
+  background: var(--wine);
+  color: white;
+  border-color: var(--wine);
+}
+.owner button.danger {
+  color: #ac1629;
+}
+.owner label {
+  font-size: 14px;
+  font-weight: 600;
+  display: block;
+  margin: 12px 0;
+}
+.owner :is(input, textarea, select) {
+  display: block;
+  background: #fff;
+  border: 1px solid #ccb5c0;
+  border-radius: 12px;
+  padding: 11px;
+  width: 100%;
+  font: normal 16px/1.35 Arial;
+  margin-top: 6px;
+  min-height: 48px;
+}
+.owner textarea {
+  min-height: 106px;
+  resize: vertical;
+}
+.owner :focus-visible {
+  outline: 3px solid #bf4388;
+  outline-offset: 2px;
+}
+.owner .check {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+}
+.owner input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  accent-color: var(--wine);
+  margin: 0;
+}
+.owner ::file-selector-button {
+  color: var(--wine);
+  font-weight: bold;
+  margin-right: 10px;
+  cursor: pointer;
+}
+.owner [role="alert"],
+.owner [role="status"] {
+  padding: 14px;
+  border-radius: 12px;
+  background: #e5f4ed;
+  color: #1a5538;
+}
+.owner [role="alert"] {
+  background: #ffe4ec;
+  color: #86182f;
+}
+.owner .metrics,
+.owner .fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.owner .fields {
+  align-items: start;
+  gap: 4px 20px;
+}
+.owner .metrics {
+  grid-template-columns: repeat(auto-fit, minmax(154px, 1fr));
+  margin: 24px 0 36px;
+}
+.owner .metrics a {
+  padding: 18px;
+  margin: 0;
+  color: #761343;
+  font-size: 15px;
+}
+.owner .metrics a:first-child {
+  background: var(--wine);
+  color: #fff;
+}
+.owner .metrics strong {
+  display: block;
+  font: 38px Georgia;
+  margin-top: 10px;
+}
+.owner .orderRow:hover,
+.owner .metrics a:hover {
+  border-color: var(--wine);
+}
+.owner .bill {
+  padding: 10px 0;
+  border-bottom: 1px solid #f5e8ed;
+}
+.owner .productRow img,
+.owner .galleryRow img {
+  width: 78px;
+  height: 78px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.owner .galleryRow {
+  margin: 14px 0;
+}
+.owner .productRow .tools {
+  margin-left: auto;
+}
+.owner .proof {
+  display: block;
+  margin: 14px auto;
+  max-height: 380px;
+  object-fit: contain;
+}
+.owner .parcel {
+  white-space: pre-wrap;
+  font-size: 22px;
+  line-height: 1.8;
+  color: black;
+}
+@media (max-width: 820px) {
+  .owner {
+    padding: 0 4% 50px;
+  }
+  .owner .workspace {
+    display: block;
+    margin: 12px auto;
+  }
+  .owner .adminMenu {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: static;
+    margin-bottom: 20px;
+    gap: 5px;
+  }
+  .owner .adminMenu a {
+    padding: 12px 3px;
+    text-align: center;
+    font-size: 14px;
+    background: #f4e9ef;
+  }
+  .owner .adminMenu a:last-child {
+    grid-column: 1/-1;
+    background: none;
+    text-decoration: underline;
+  }
+  .owner .fields {
+    display: block;
+  }
+  .owner .wordmark {
+    font-size: 25px;
+  }
+  .owner .metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .owner .metrics a {
+    padding: 13px;
+  }
+  .owner .productRow .tools {
+    margin-left: 0;
+  }
+  .owner .tools a,
+  .owner button {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+}
+@media print {
+  .owner .noPrint {
+    display: none !important;
+  }
+  .owner,
+  .owner .workspace,
+  .owner .parcel {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: white;
+    box-shadow: none;
+    min-height: 0;
+  }
+}
+.owner .savedNotice {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  box-shadow: 0 4px 20px #481a2930;
+  pointer-events: none;
+}

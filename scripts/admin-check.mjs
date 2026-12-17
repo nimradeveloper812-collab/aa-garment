@@ -1,0 +1,234 @@
+import { chromium } from "playwright-core";
+import { createServer, preview } from "vite";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ channel: "msedge" });
+const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const errors = [];
+p.on("pageerror", (e) => errors.push(e.message));
+p.on("dialog", (d) => d.accept());
+p.setDefaultTimeout(9500);
+const show = (text) => p.getByText(text, { exact: true }).first().waitFor();
+const click = (text) => p.getByText(text, { exact: true }).first().click();
+const field = (name) => p.getByLabel(name, { exact: true });
+const check = async () =>
+  assert.ok(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    "Mobile overflow " + p.url(),
+  );
+const user = {
+  id: crypto.randomUUID(),
+  email: "owner@example.invalid",
+  app_metadata: {},
+  user_metadata: {},
+  aud: "authenticated",
+};
+const order = {
+  id: "o1",
+  customer_name: "Demo customer",
+  city: "Karachi",
+  address: "Test Street",
+  phone: "03000000000",
+  order_number: "AA-000123",
+  payment_method: "bank",
+  payment_status: "awaiting_verification",
+  order_status: "new",
+  screenshot_path: "sample.png",
+  transaction_id: "TEST",
+  subtotal: 1000,
+  delivery_fee: 200,
+  total: 1200,
+  created_at: new Date().toISOString(),
+  updated_at: new Date().toISOString(),
+  order_items: [
+    { id: "i", product_name: "Test set", size: "M", qty: 1, unit_price: 1000 },
+  ],
+};
+const content = {
+  orders: [order],
+  categories: [{ id: "cat", slug: "pjs", name: "PJs", sort_order: 1 }],
+  products: [],
+  inquiries: [
+    {
+      id: "inq",
+      name: "Test buyer",
+      phone: "03000000000",
+      message: "Test inquiry",
+      status: "new",
+      created_at: new Date().toISOString(),
+    },
+  ],
+  site_settings: [{ id: 1 }],
+};
+let server,
+  live,
+  authorized = false,
+  uploads = 0;
+const login = async () => {
+  await field("Email").fill(user.email);
+  await field("Password").fill(crypto.randomUUID());
+  await click("Sign in");
+};
+try {
+  live = await preview({ preview: { host: "127.0.0.1" } });
+  await p.goto(live.resolvedUrls.local[0] + "admin/settings");
+  await show("Store sign in");
+  await check();
+  assert.match(
+    await p.locator("meta[name=robots]").getAttribute("content"),
+    /noindex/,
+  );
+  await p.screenshot({ path: "artwork/admin-login.jpg" });
+  server = await createServer({
+    envFile: false,
+    define: {
+      "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(
+        "https://mock.invalid",
+      ),
+      "import.meta.env.VITE_SUPABASE_ANON_KEY": JSON.stringify("test"),
+    },
+  });
+  await server.listen();
+  const root = server.resolvedUrls.local[0] + "admin";
+  await p.route("https://mock.invalid/**", async (route) => {
+    const req = route.request(),
+      url = new URL(req.url()),
+      path = url.pathname,
+      method = req.method();
+    const table = path.split("/").at(-1);
+    const send = (json) => route.fulfill({ json });
+    if (path === "/auth/v1/token")
+      return send({
+        user,
+        token_type: "bearer",
+        expires_in: 3600,
+        access_token:
+          "e30." +
+          Buffer.from(
+            JSON.stringify({
+              sub: user.id,
+              role: "authenticated",
+              exp: Math.floor(Date.now() / 1000) + 3600,
+            }),
+          ).toString("base64url") +
+          ".e30",
+        refresh_token: crypto.randomUUID(),
+      });
+    if (path === "/auth/v1/user") return send(user);
+    if (path === "/auth/v1/logout") return route.fulfill({ status: 204 });
+    if (table === "is_admin") return send(authorized);
+    if (path.includes("/object/sign/") && method === "POST")
+      return send({
+        signedURL: "/object/sign/payment-screenshots/sample.png?token=test",
+      });
+    if (path.includes("/storage/") && method === "GET")
+      return route.fulfill({ path: "public/1.jpg" });
+    if (path.includes("/storage/")) {
+      const buf = req.postDataBuffer();
+      if (buf.includes(Buffer.from("WEBP")) && buf.length < 151000) uploads++;
+      return send({ Key: table });
+    }
+    const list = content[table];
+    if (!list) return route.fulfill({ status: 404 });
+    if (!authorized) errors.push("unauthorized " + table);
+    if (method === "HEAD")
+      return route.fulfill({
+        status: 200,
+        headers: {
+          "Content-Range": "0-0/1",
+          "access-control-expose-headers": "content-range",
+        },
+      });
+    if (method === "POST") {
+      list.push({ ...req.postDataJSON(), id: crypto.randomUUID() });
+      return send(list.at(-1));
+    }
+    if (method === "DELETE") return send(list.pop());
+    if (method === "PATCH") {
+      Object.assign(list[0], req.postDataJSON(), {
+        updated_at: new Date().toISOString(),
+      });
+      return send(list[0]);
+    }
+    return send(url.searchParams.has("id") ? list[0] : list);
+  });
+  await p.goto(root);
+  await login();
+  await show("This account does not have admin access.");
+  await click("Sign out");
+  authorized = true;
+  await login();
+  await show("Latest new orders");
+  await check();
+  await p.screenshot({ path: "artwork/admin-overview.jpg", fullPage: true });
+  await click("Orders");
+  await click("Waiting for verification");
+  await click("AA-000123");
+  await show("Refresh screenshot");
+  await check();
+  await click("Reject");
+  assert.ok(
+    await p.getByText("Confirm rejection", { exact: true }).isDisabled(),
+  );
+  await field("Rejection reason").fill("Check number");
+  await click("Confirm rejection");
+  await show("Rejected");
+  assert.match(order.admin_note, /Check number/);
+  await click("Approve");
+  await show("Verified");
+  await p.locator(".work select").selectOption("confirmed");
+  await click("Save order");
+  await click("Print / Share");
+  await p.getByText(/Cash to collect: Rs. 0/).waitFor();
+  assert.equal(order.order_status, "confirmed");
+  await click("Products");
+  await click("Add product");
+  await field("Product name").fill("Rose Test");
+  await p.locator(".work select").selectOption("cat");
+  await field("Price (Rs.)").fill("2400");
+  await field("Sizes, separated by commas").fill("M,L");
+  await field("Add photos").setInputFiles(["public/rose.jpg", "public/1.jpg"]);
+  await click("Set cover");
+  await check();
+  await click("Save product");
+  await show("Rose Test");
+  assert.equal(uploads, 2);
+  assert.equal(content.products[0].slug, "rose-test");
+  await click("Hidden");
+  await show("Active");
+  await click("In stock");
+  await show("Sold out");
+  await click("Edit");
+  await click("Delete product");
+  await show("No products found.");
+  await click("Categories");
+  await field("Category name").fill("Sample");
+  await click("Add category");
+  await show("Category saved.");
+  assert.equal(content.categories.length, 2);
+  await click("Inquiries");
+  await click("Mark replied");
+  await show("Marked as replied.");
+  await click("Settings");
+  await field("Delivery fee (Rs.)").fill("200");
+  await click("Save settings");
+  await show("Settings saved.");
+  assert.equal(content.site_settings[0].delivery_fee, 200);
+  await check();
+  await click("Sign out");
+  await show("Store sign in");
+  assert.deepEqual(errors, []);
+  console.log(
+    "Admin gate, denied account, orders, payment, label, photos, toggles, categories, inquiries, settings and logout passed",
+  );
+} catch (e) {
+  console.log(
+    p.url(),
+    errors,
+    (await p.locator("body").innerText()).slice(-550),
+  );
+  throw e;
+} finally {
+  await browser.close();
+  await server?.close();
+  await live?.close();
+}

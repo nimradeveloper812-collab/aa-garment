@@ -1,0 +1,135 @@
+import { useState, useEffect, useRef } from "react";
+import { createClient } from "@supabase/supabase-js";
+import { demo } from "../lib/catalog";
+const url = import.meta.env.VITE_SUPABASE_URL,
+  key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+export const api =
+  !demo && url && key
+    ? createClient(url, key, {
+        auth: { storageKey: "aa-owner", detectSessionInUrl: false },
+      })
+    : null;
+export async function read(query) {
+  const { error, data } = await query;
+  if (error)
+    throw Error(
+      error.code === "23505"
+        ? "This name or web address is already used."
+        : error.code === "23503"
+          ? "Move products out of this category first."
+          : error.code === "PGRST116"
+            ? "This record changed or is missing. Reload before trying again."
+            : error.code === "23514"
+              ? "Check prices, sizes and order status."
+              : "Could not complete the request. Check your connection and admin access.",
+    );
+  return data;
+}
+export async function rows(table, sort = "created_at", ascending = false) {
+  const all = [];
+  while (true) {
+    const page = await read(
+      api
+        .from(table)
+        .select("*")
+        .order(sort, { ascending })
+        .order("id")
+        .range(all.length, all.length + 199),
+    );
+    all.push(...page);
+    if (page.length < 200) return all;
+  }
+}
+export function useData(load, key = "") {
+  const [state, set] = useState({}),
+    [rev, change] = useState(0);
+  const reload = () => change((n) => n + 1);
+  useEffect(() => {
+    let current = true;
+    load()
+      .then((data) => {
+        if (current) set({ data, key });
+      })
+      .catch((e) => {
+        if (current) set({ error: e.message, key });
+      });
+    return () => {
+      current = false;
+    };
+  }, [key, rev]);
+  return {
+    data: state.key === key ? state.data : null,
+    reload,
+    waiting: state.error ? (
+      <p role="alert">
+        {state.error} <button onClick={reload}>Retry</button>
+      </p>
+    ) : (
+      <p role="status">Loading…</p>
+    ),
+  };
+}
+export function useAction() {
+  const [busy, setBusy] = useState(false),
+    [message, set] = useState(null),
+    lock = useRef(false);
+  async function run(fn) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    set(null);
+    try {
+      const result = await fn();
+      if (typeof result === "string") set(<p role="status">{result}</p>);
+    } catch (e) {
+      set(<p role="alert">{e.message || "Please try again."}</p>);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  return { busy, run, message };
+}
+export function Input({ title, name, type = "text", ...props }) {
+  const Tag = type === "area" ? "textarea" : "input";
+  return (
+    <label>
+      {title}
+      <Tag name={name} type={Tag === "input" ? type : undefined} {...props} />
+    </label>
+  );
+}
+export function nameOf(value) {
+  return value === "cod"
+    ? "Cash on delivery"
+    : value.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
+}
+export const stamp = (t) =>
+  new Date(t).toLocaleString("en-PK", {
+    timeZone: "Asia/Karachi",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+export function Reach({ phone }) {
+  return (
+    <div className="tools">
+      <a href={"tel:" + phone}>Call {phone}</a>
+      <a href={"https://wa.me/" + phone.replace(/^0/, "92")}>WhatsApp</a>
+    </div>
+  );
+}
+export function Select({ title, options, empty, ...props }) {
+  return (
+    <label>
+      {title}
+      <select {...props}>
+        {empty && <option value="">{empty}</option>}
+        {options.map((k) => (
+          <option key={k} value={k}>
+            {nameOf(k)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}

@@ -1,0 +1,507 @@
+import { useState } from "react";
+import { Link, useParams, useNavigate } from "react-router-dom";
+import { api, read, rows, useAction, useData, Input } from "./common";
+import { money, price } from "../lib/catalog";
+const pictures = () => api.storage.from("product-images");
+const image = (path) => pictures().getPublicUrl(path).data.publicUrl;
+const slug = (name) =>
+  name
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+const categories = () => rows("categories", "sort_order", true);
+async function compress(file) {
+  const bitmap = await createImageBitmap(file).catch(() => {
+    throw Error(
+      "Cannot open " + file.name + ". Please use a JPG, PNG or WebP image.",
+    );
+  });
+  try {
+    const canvas = document.createElement("canvas");
+    let edge = Math.min(1000, Math.max(bitmap.width, bitmap.height));
+    while (edge >= 1) {
+      const scale = edge / Math.max(bitmap.width, bitmap.height);
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas
+        .getContext("2d")
+        .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.86, 0.76, 0.65, 0.54]) {
+        const blob = await new Promise((resolve) =>
+          canvas.toBlob(resolve, "image/webp", quality),
+        );
+        if (blob?.type !== "image/webp")
+          throw Error(
+            "This browser cannot create WebP. Try a recent Chrome or Safari version.",
+          );
+        if (blob.size < 150000) return blob;
+      }
+      edge = Math.floor(edge * 0.8);
+    }
+    throw Error("Try a smaller photo.");
+  } finally {
+    bitmap.close();
+  }
+}
+export function Products() {
+  const { data, waiting, reload } = useData(() => rows("products"));
+  const [term, T] = useState("");
+  const { run, busy, message } = useAction();
+  function toggle(p, key) {
+    run(async () => {
+      await read(
+        api
+          .from("products")
+          .update({ [key]: !p[key] })
+          .eq("id", p.id)
+          .select("id")
+          .single(),
+      );
+      reload();
+    });
+  }
+  const items = data?.filter((p) =>
+    p.name.toLowerCase().includes(term.trim().toLowerCase()),
+  );
+  return (
+    <>
+      <div className="tools">
+        <h1>Products</h1>
+        <Link className="primary" to="new">
+          Add product
+        </Link>
+      </div>
+      <Input
+        title="Find a product"
+        type="search"
+        value={term}
+        onChange={(e) => T(e.target.value)}
+      />
+      {message}
+      {!items ? (
+        waiting
+      ) : !items.length ? (
+        <p className="panel">No products found.</p>
+      ) : (
+        items.map((p) => (
+          <section key={p.id} className="panel productRow">
+            {p.images[0] && (
+              <img loading="lazy" alt={p.name} src={image(p.images[0])} />
+            )}
+            <div>
+              <strong>{p.name}</strong>
+              <small>{money(price(p))}</small>
+            </div>
+            <div className="tools">
+              <Link to={p.id}>Edit</Link>
+              <button
+                disabled={busy}
+                aria-pressed={p.is_active}
+                onClick={() => toggle(p, "is_active")}
+              >
+                {p.is_active ? "Active" : "Hidden"}
+              </button>
+              <button
+                disabled={busy}
+                aria-pressed={p.in_stock}
+                onClick={() => toggle(p, "in_stock")}
+              >
+                {p.in_stock ? "In stock" : "Sold out"}
+              </button>
+            </div>
+          </section>
+        ))
+      )}
+    </>
+  );
+}
+export function ProductForm() {
+  const { id } = useParams();
+  const { data, waiting } = useData(
+    async () => ({
+      cats: await categories(),
+      p:
+        id === "new"
+          ? {}
+          : await read(api.from("products").select("*").eq("id", id).single()),
+    }),
+    id,
+  );
+  return (
+    <>
+      <Link className="back" to="/admin/products">
+        ← Products
+      </Link>
+      {data ? <Edit {...data} /> : waiting}
+    </>
+  );
+}
+function Edit({ p, cats }) {
+  const [images, I] = useState(p.images || []),
+    [handle, H] = useState(p.slug || ""),
+    [manual, M] = useState(!!p.id),
+    [progress, P] = useState("");
+  const { run, busy, message } = useAction(),
+    nav = useNavigate();
+  function upload(e) {
+    const files = [...e.target.files];
+    e.target.value = "";
+    run(async () => {
+      try {
+        for (const [i, file] of files.entries()) {
+          P("Preparing image " + (i + 1) + " of " + files.length);
+          const blob = await compress(file);
+          const path = crypto.randomUUID() + ".webp";
+          await read(
+            pictures().upload(path, blob, {
+              contentType: "image/webp",
+              upsert: false,
+            }),
+          );
+          I((prev) => [...prev, path]);
+        }
+      } finally {
+        P("");
+      }
+    });
+  }
+  function move(i, to) {
+    const list = [...images];
+    list.splice(to, 0, ...list.splice(i, 1));
+    I(list);
+  }
+  function save(e) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    run(async () => {
+      const sizes = [
+        ...new Set(
+          f
+            .get("sizes")
+            .split(",")
+            .map((v) => v.trim())
+            .filter(Boolean),
+        ),
+      ];
+      if (!sizes.length || sizes.some((s) => s.length > 60))
+        throw Error(
+          "Enter sizes separated by commas, up to 60 characters each.",
+        );
+      const row = {
+        name: f.get("name").trim(),
+        slug: handle.trim(),
+        description: f.get("description").trim(),
+        price: Number(f.get("price")),
+        sale_price: f.get("sale_price") ? Number(f.get("sale_price")) : null,
+        category_id: f.get("category"),
+        sizes,
+        images,
+        is_active: f.has("active"),
+        in_stock: f.has("stock"),
+      };
+      if (!row.name || !row.slug)
+        throw Error("Enter a product name and web address.");
+      if (row.sale_price > row.price)
+        throw Error("The sale price cannot exceed the regular price.");
+      const q = api.from("products");
+      await read(
+        (p.id ? q.update(row).eq("id", p.id) : q.insert(row))
+          .select("id")
+          .single(),
+      );
+      nav("/admin/products", { replace: true });
+    });
+  }
+  return (
+    <form onSubmit={save}>
+      <h1>{p.id ? "Edit product" : "Add product"}</h1>
+      <fieldset disabled={busy}>
+        <div className="fields">
+          <div className="panel">
+            <Input
+              title="Product name"
+              name="name"
+              required
+              maxLength={180}
+              defaultValue={p.name}
+              onChange={(e) => {
+                if (!manual) H(slug(e.target.value));
+              }}
+            />
+            <Input
+              title="Web address after /product/"
+              required
+              pattern="[a-z0-9]+(-[a-z0-9]+)*"
+              value={handle}
+              onChange={(e) => {
+                H(e.target.value);
+                M(!!e.target.value);
+              }}
+            />
+            <label>
+              Category
+              <select
+                name="category"
+                required
+                defaultValue={p.category_id || ""}
+              >
+                <option value="">Choose category</option>
+                {cats.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Input
+              title="Price (Rs.)"
+              name="price"
+              type="number"
+              min=".01"
+              step=".01"
+              required
+              defaultValue={p.price}
+            />
+            <Input
+              title="Sale price (optional)"
+              name="sale_price"
+              type="number"
+              min=".01"
+              step=".01"
+              defaultValue={p.sale_price ?? ""}
+            />
+            <Input
+              title="Sizes, separated by commas"
+              name="sizes"
+              placeholder="S, M, L, XL"
+              defaultValue={p.sizes?.join(", ")}
+              required
+            />
+            <Input
+              title="Description"
+              type="area"
+              name="description"
+              defaultValue={p.description}
+            />
+            <label className="check">
+              <input
+                type="checkbox"
+                name="stock"
+                defaultChecked={p.in_stock ?? true}
+              />
+              In stock
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                name="active"
+                defaultChecked={p.is_active}
+              />
+              Show in shop
+            </label>
+          </div>
+          <section className="panel">
+            <h2>Product photos</h2>
+            <small>
+              Choose several images. Uploads go to public storage. The first
+              image is the cover.
+            </small>
+            <Input
+              title="Add photos"
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={upload}
+            />
+            {progress && <p role="status">{progress}</p>}
+            {images.map((path, i) => (
+              <div key={path} className="galleryRow">
+                <img alt={"Product photo " + (i + 1)} src={image(path)} />
+                <div className="tools">
+                  {i === 0 ? (
+                    <b>Cover</b>
+                  ) : (
+                    <button type="button" onClick={() => move(i, 0)}>
+                      Set cover
+                    </button>
+                  )}
+                  {i > 0 && (
+                    <button
+                      type="button"
+                      aria-label="Move earlier"
+                      onClick={() => move(i, i - 1)}
+                    >
+                      ↑
+                    </button>
+                  )}
+                  {i < images.length - 1 && (
+                    <button
+                      type="button"
+                      aria-label="Move later"
+                      onClick={() => move(i, i + 1)}
+                    >
+                      ↓
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => I(images.filter((x) => x !== path))}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ))}
+          </section>
+        </div>
+        {message}
+        <div className="tools">
+          <button className="primary">
+            {busy ? "Working…" : "Save product"}
+          </button>
+          {p.id && (
+            <button
+              type="button"
+              className="danger"
+              onClick={() => {
+                if (
+                  confirm(
+                    "Delete " +
+                      p.name +
+                      "? Existing order history will be kept.",
+                  )
+                )
+                  run(async () => {
+                    await read(
+                      api
+                        .from("products")
+                        .delete()
+                        .eq("id", p.id)
+                        .select("id")
+                        .single(),
+                    );
+                    nav("/admin/products", { replace: true });
+                  });
+              }}
+            >
+              Delete product
+            </button>
+          )}
+        </div>
+      </fieldset>
+    </form>
+  );
+}
+export function Categories() {
+  const { data, waiting, reload } = useData(categories);
+  const [edit, E] = useState({});
+  const { run, busy, message } = useAction();
+  function submit(e) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget),
+      name = f.get("name").trim();
+    run(async () => {
+      const values = {
+        name,
+        slug: f.get("slug").trim() || slug(name),
+        sort_order: Number(f.get("sort")),
+      };
+      if (!values.slug || !name)
+        throw Error("Enter a name and a short web address in English.");
+      const q = api.from("categories");
+      await read(
+        (edit.id ? q.update(values).eq("id", edit.id) : q.insert(values))
+          .select("id")
+          .single(),
+      );
+      e.target.reset();
+      E({});
+      reload();
+      return "Category saved.";
+    });
+  }
+  return (
+    <>
+      <h1>Categories</h1>
+      <form key={edit.id || "new"} className="panel" onSubmit={submit}>
+        <Input
+          title="Category name"
+          required
+          name="name"
+          maxLength={80}
+          defaultValue={edit.name}
+        />
+        <Input
+          title="Web address (optional)"
+          name="slug"
+          pattern="[a-z0-9]+(-[a-z0-9]+)*"
+          defaultValue={edit.slug}
+        />
+        <Input
+          title="Display order"
+          name="sort"
+          type="number"
+          required
+          defaultValue={edit.sort_order ?? (data?.length || 0) + 1}
+        />
+        <div className="tools">
+          <button className="primary" disabled={busy}>
+            {edit.id ? "Save category" : "Add category"}
+          </button>
+          {edit.id && (
+            <button type="button" onClick={() => E({})}>
+              Cancel
+            </button>
+          )}
+        </div>
+        {message}
+      </form>
+      {!data ? (
+        waiting
+      ) : data.length ? (
+        data.map((c) => (
+          <div key={c.id} className="panel tools">
+            <b>
+              {c.sort_order} · {c.name}
+            </b>
+            <button
+              disabled={busy}
+              onClick={() => {
+                E(c);
+                window.scrollTo(0, 0);
+              }}
+            >
+              Edit
+            </button>
+            <button
+              className="danger"
+              disabled={busy}
+              onClick={() => {
+                if (confirm("Delete " + c.name + "?"))
+                  run(async () => {
+                    await read(
+                      api
+                        .from("categories")
+                        .delete()
+                        .eq("id", c.id)
+                        .select("id")
+                        .single(),
+                    );
+                    E({});
+                    reload();
+                    window.scrollTo(0, 0);
+                    return "Deleted.";
+                  });
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        ))
+      ) : (
+        <p>No categories yet.</p>
+      )}
+    </>
+  );
+}
