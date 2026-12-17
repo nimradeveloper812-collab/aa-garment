@@ -9,6 +9,7 @@ const result = await build({
   },
   build: {
     write: false,
+    assetsInlineLimit: 150000,
     cssCodeSplit: false,
     rollupOptions: {
       input: "src/main.jsx",

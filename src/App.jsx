@@ -249,18 +249,15 @@ export default function App() {
   );
   const navLinks = (
     <>
+      <button
+        className="browseLink"
+        aria-expanded={panel === "menu"}
+        onClick={() => P("menu")}
+      >
+        Collections <Icon name="down" />
+      </button>
       <Link to="/shop">Shop all</Link>
-      {["pjs", "lingerie", "bridal-sets", "winter-nightwear"].map((slug) => {
-        const c = categories.find((item) => item.slug === slug);
-        return (
-          c && (
-            <Link key={slug} to={shop(c)}>
-              {slug === "pjs" ? "Pyjamas" : c.name}
-            </Link>
-          )
-        );
-      })}
-      <Link to="/track">Track order</Link>
+      <Link to="/about">Our story</Link>
     </>
   );
   return (
@@ -268,10 +265,10 @@ export default function App() {
       value={{ ...data, cart, save, refresh, busy, saved, toggle }}
     >
       <div className="strip">
-        <Icon name="stars" /> Women’s sleepwear &amp; intimates · Pakistan{" "}
+        <Icon name="stars" /> Sleepwear &amp; intimates for women in Pakistan{" "}
         <Icon name="stars" />
       </div>
-      <header className="row">
+      <header className="masthead">
         <button
           className="hamb"
           aria-label="Menu"
@@ -281,11 +278,13 @@ export default function App() {
           <Icon name="menu" />
         </button>
         <Link className="brand" to="/">
-          <Icon name="moon" />
-          AA Garments
+          <span className="wordmark">AA Garments</span>
         </Link>
         <nav>{navLinks}</nav>
-        <div className="flex">
+        <div className="tools">
+          <Link className="trackingLink" to="/track">
+            Track order
+          </Link>
           <button
             aria-label="Search"
             aria-expanded={panel === "search"}
@@ -340,8 +339,7 @@ export default function App() {
         <div className="footgrid">
           <div>
             <Link className="brand" to="/">
-              <Icon name="moon" />
-              AA Garments
+              <span className="wordmark">AA Garments</span>
             </Link>
             <p>
               Women’s sleepwear, bridal sets and everyday essentials in

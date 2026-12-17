@@ -14,6 +14,8 @@ const path = (p) => "/product/" + encodeURIComponent(p.slug);
 const asset = (s) =>
   location.protocol === "file:" ? "public/" + s : demo ? "/" + s : s;
 const icons = {
+  down: "M5 9l7 7 7-7",
+  zoom: "M10 6v8M6 10h8M16 16l6 6M18.5 10a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0",
   heart: "M12 21 3 12C-3 4 7 0 12 6 17 0 27 4 21 12Z",
   moon: "M19 17A10 10 0 0 1 8 2a10 10 0 1 0 11 15ZM17 2Q17 7 22 7Q17 7 17 12Q17 7 12 7Q17 7 17 2ZM10 12v3m-1.5-1.5h3",
   stars: "M10 3Q10 12 2 12Q10 12 10 21Q10 12 18 12Q10 12 10 3ZM19 2v6m-3-3h6",
@@ -171,7 +173,12 @@ function Collections({ items, rail = false }) {
     <>
       {rail && (
         <div className="railTitle">
-          <h2>Shop by category</h2>
+          <h2>
+            Shop by <em>category</em>
+          </h2>
+          <Link className="allLink" to="/shop">
+            View all
+          </Link>
           {items.length > 1 && (
             <div className="arrows">
               <button aria-label="Previous categories" onClick={() => move(-1)}>
@@ -191,7 +198,10 @@ function Collections({ items, rail = false }) {
               <div className="crop">
                 <CategoryPhoto category={c} products={products} />
               </div>
-              {c.name}
+              <span className="tileLabel">
+                {c.name}
+                <Icon name="arrow" />
+              </span>
             </Link>
             {!rail && <Favorite item={c} category />}
           </article>
@@ -230,17 +240,17 @@ function Saved() {
 const edits = [
   {
     label: "The sleepwear edit",
-    title: "Soft days,",
-    accent: "sweeter nights.",
-    copy: "Discover satin pyjamas, delicate lingerie and everyday essentials.",
+    title: "The art of",
+    accent: "unwinding.",
+    copy: "Satin pyjamas and delicate intimates for slow mornings and quiet nights.",
     image: "rose.jpg",
     alt: "Rose satin pyjamas with ivory piping",
   },
   {
     slug: "pjs",
     label: "The pyjama edit",
-    title: "Slow mornings,",
-    accent: "midnight satin.",
+    title: "Midnight",
+    accent: "in satin.",
     copy: "Explore matching pyjama sets with contrast piping and relaxed silhouettes.",
     image: "7.jpg",
     alt: "Navy satin pyjamas with contrast piping",
@@ -249,8 +259,8 @@ const edits = [
   {
     slug: "lingerie",
     label: "The lingerie edit",
-    title: "Delicate lace,",
-    accent: "rich colours.",
+    title: "A touch",
+    accent: "of lace.",
     copy: "Discover lace details and soft satin in our lingerie collection.",
     image: "8.jpg",
     alt: "Deep red satin slip with lace trim",
@@ -267,7 +277,7 @@ function Feature() {
   const category = categories.find((c) => c.slug === slide.slug);
   return (
     <section
-      className={"hero " + (slide.slug || "")}
+      className={"campaign " + (slide.slug || "")}
       aria-label="Featured collections"
       aria-roledescription="carousel"
     >
@@ -278,11 +288,8 @@ function Feature() {
         fetchPriority="high"
       />
       <div>
-        <div aria-live="polite" aria-atomic="true">
-          <span className="label">
-            <Icon name="stars" />
-            {slide.label}
-          </span>
+        <div className="campaignCopy" aria-live="polite" aria-atomic="true">
+          <span className="label">{slide.label}</span>
           <h1>
             {slide.title}
             <br />
@@ -296,15 +303,35 @@ function Feature() {
           </Link>
         </div>
         {slides.length > 1 && (
-          <div className="slideControls">
-            {slides.map((item, i) => (
-              <button
-                key={item.label}
-                aria-label={item.label}
-                aria-pressed={item === slide}
-                onClick={() => choose(i)}
-              />
-            ))}
+          <div className="pager">
+            <div className="segments">
+              <span>0{slides.indexOf(slide) + 1}</span>
+              {slides.map((item, i) => (
+                <button
+                  key={item.label}
+                  aria-label={item.label}
+                  aria-pressed={item === slide}
+                  onClick={() => choose(i)}
+                />
+              ))}
+              <span>0{slides.length}</span>
+            </div>
+            <div className="slideArrows">
+              {[-1, 1].map((step) => (
+                <button
+                  key={step}
+                  aria-label={step < 0 ? "Previous slide" : "Next slide"}
+                  onClick={() =>
+                    choose(
+                      (slides.indexOf(slide) + step + slides.length) %
+                        slides.length,
+                    )
+                  }
+                >
+                  <Icon name="arrow" />
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -357,6 +384,35 @@ function Home() {
           </Link>
         </section>
       )}
+      <section className="storyBand">
+        <div className="storyPhotos">
+          {["7", "8"].map((id, i) => (
+            <img
+              loading="lazy"
+              key={id}
+              src={assetHero.replace("rose.jpg", id + ".jpg")}
+              alt={i ? "Burgundy satin and lace" : "Midnight blue pyjamas"}
+            />
+          ))}
+        </div>
+        <div className="storyWords">
+          <span className="label">The fabric guide</span>
+          <h2>
+            Satin <em>or</em> lace?
+          </h2>
+          <p>
+            Satin has a smooth surface and catches the light as you move. Lace
+            adds texture, with open patterns that can be sheer.
+          </p>
+          <p>
+            For a relaxed fit, ask about the cut and stretch of your favourite
+            piece.
+          </p>
+          <Link to="/inquiry" className="btn">
+            Ask about a style <Icon name="arrow" />
+          </Link>
+        </div>
+      </section>
       <section className="assistance">
         <Link to="/inquiry">
           <Icon name="chat" />
@@ -464,9 +520,14 @@ function Shop() {
         )}
       </section>
     );
+  const size = q.get("size"),
+    available = q.get("stock") === "yes";
+  const sizes = [...new Set(products.flatMap((p) => p.sizes || []))];
   const rows = products.filter(
     (p) =>
       (!filter || p.category_id === cat?.id) &&
+      (!size || p.sizes?.includes(size)) &&
+      (!available || p.in_stock) &&
       (p.name.toLowerCase().includes(term) ||
         groups.some((c) => c.id === p.category_id)),
   );
@@ -495,6 +556,27 @@ function Shop() {
           ))}
         </select>
         <select
+          aria-label="Size"
+          value={size || ""}
+          onChange={(e) => update("size", e.target.value)}
+        >
+          <option value="">All sizes</option>
+          {sizes.map((value) => (
+            <option key={value}>{value}</option>
+          ))}
+        </select>
+        <label className="availability">
+          <input
+            type="checkbox"
+            checked={available}
+            onChange={(e) => update("stock", e.target.checked ? "yes" : "")}
+          />{" "}
+          In stock
+        </label>
+        <span aria-live="polite">
+          {rows.length} {rows.length === 1 ? "style" : "styles"}
+        </span>
+        <select
           aria-label="Sort"
           value={sort || ""}
           onChange={(e) => update("sort", e.target.value)}
@@ -508,7 +590,7 @@ function Shop() {
         <button onClick={() => update("q", "")}>Search: {q.get("q")} ×</button>
       )}
       <Cards rows={rows.slice((page - 1) * 8, page * 8)} />
-      {!filter && !term && (
+      {!filter && !term && !size && !available && (
         <>
           <h2 className="mt-12">Collections</h2>
           <Collections items={categories} />
@@ -555,6 +637,74 @@ function Qty({ n, set }) {
     </div>
   );
 }
+function Gallery({ p }) {
+  const dialog = useRef(null);
+  const [index, setIndex] = useState(0);
+  const i = index < p.images.length ? index : 0;
+  const move = (step) =>
+    setIndex((i + step + p.images.length) % p.images.length);
+  if (!p.images.length)
+    return (
+      <div>
+        <Photo p={p} />
+      </div>
+    );
+  return (
+    <div className="gallery">
+      <button
+        className="enlarge"
+        aria-label="Enlarge product photo"
+        onClick={() => dialog.current.showModal()}
+      >
+        <Photo p={p} i={i} />
+        <Icon name="zoom" />
+      </button>
+      {p.images.length > 1 &&
+        p.images.map((src, j) => (
+          <button
+            key={src + j}
+            className={"thumb " + (i === j ? "chosen" : "")}
+            aria-pressed={i === j}
+            onClick={() => setIndex(j)}
+          >
+            <Photo p={p} i={j} />
+          </button>
+        ))}
+      <dialog
+        className="viewer"
+        ref={dialog}
+        aria-label={p.name}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft") move(-1);
+          if (e.key === "ArrowRight") move(1);
+        }}
+        onClick={(e) => {
+          if (e.target === dialog.current) dialog.current.close();
+        }}
+      >
+        <button
+          className="exitViewer"
+          aria-label="Close photo"
+          onClick={() => dialog.current.close()}
+        >
+          ×
+        </button>
+        <img loading="lazy" src={asset(p.images[i])} alt={p.name} />
+        {p.images.length > 1 && (
+          <div className="viewerControls">
+            <button aria-label="Previous photo" onClick={() => move(-1)}>
+              <Icon name="arrow" />
+            </button>
+            {i + 1} / {p.images.length}
+            <button aria-label="Next photo" onClick={() => move(1)}>
+              <Icon name="arrow" />
+            </button>
+          </div>
+        )}
+      </dialog>
+    </div>
+  );
+}
 function Product() {
   const { slug } = useParams(),
     { products, cart, save, settings } = useShop(),
@@ -562,7 +712,6 @@ function Product() {
   const p = products.find((p) => p.slug === slug);
   const [size, S] = useState(""),
     [n, N] = useState(1),
-    [i, I] = useState(0),
     [msg, M] = useState("");
   if (!p) return <Missing />;
   function add(go) {
@@ -592,19 +741,7 @@ function Product() {
           />
         )}
       </Helmet>
-      <div>
-        <Photo p={p} i={i} />
-        {p.images.length > 1 &&
-          p.images.map((src, j) => (
-            <button
-              key={src}
-              className={"thumb " + (i === j ? "chosen" : "")}
-              onClick={() => I(j)}
-            >
-              <Photo p={p} i={j} />
-            </button>
-          ))}
-      </div>
+      <Gallery p={p} />
       <div>
         <Link to="/shop">← Shop all</Link>
         <div className="row">
