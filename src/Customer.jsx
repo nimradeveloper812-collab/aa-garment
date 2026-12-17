@@ -1,8 +1,9 @@
 import { useRef, useState, useEffect, useId } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { Meta, useShop, Photo } from "./Store";
-import { demo, whatsapp, money } from "./lib/catalog";
+import { variant } from "./lib/variants";
+import { Meta, useShop, Photo, withColour } from "./Store";
+import { whatsapp, money } from "./lib/catalog";
 import {
   methods,
   account,
@@ -15,6 +16,7 @@ import {
 import "./customer.css";
 
 function Page({ title, children, wide = false, privatePage = false }) {
+  const { testMode } = useShop();
   return (
     <section className={"customer wrap " + (wide ? "wide" : "")}>
       <Meta title={title} />
@@ -24,9 +26,10 @@ function Page({ title, children, wide = false, privatePage = false }) {
         </Helmet>
       )}
       <h1>{title}</h1>
-      {demo && (
+      {testMode && (privatePage || title === "Send an inquiry") && (
         <p className="sample">
-          Demo only · Use sample details. No money, orders or messages are sent.
+          Test mode · Use sample details. No real orders, payments or messages
+          are sent.
         </p>
       )}
       {children}
@@ -132,7 +135,12 @@ function Summary({ summary }) {
           key={JSON.stringify([x.product_id, x.size])}
           className="summaryLine"
         >
-          <Photo p={products.find((p) => p.id === x.product_id)} />
+          <Photo
+            p={withColour(
+              products.find((p) => p.id === x.product_id),
+              variant(x.size).colour,
+            )}
+          />
           <div>
             {x.name}
             <small>
@@ -158,7 +166,7 @@ function Summary({ summary }) {
   );
 }
 function Payment({ method, choose, total, proof }) {
-  const { settings } = useShop();
+  const { settings, testMode: demo } = useShop();
   const [copy, setCopy] = useState("Copy");
   const dest = account(settings, method);
   return (
@@ -244,6 +252,7 @@ function Payment({ method, choose, total, proof }) {
 export function Checkout() {
   const store = useShop(),
     nav = useNavigate();
+  const demo = !!store.testMode;
   const [method, choose] = useState("cod");
   const proof = useRef(null),
     form = useRef(null);
@@ -282,6 +291,7 @@ export function Checkout() {
       throw Error("Enter your name, city and full street address.");
     const online = method !== "cod";
     const number = await submitOrder({
+      testMode: demo,
       customer,
       method,
       destination: dest,
@@ -355,7 +365,7 @@ export function Checkout() {
           >
             {busy
               ? "Placing order…"
-              : (demo ? "Place demo order" : "Place order") +
+              : (demo ? "Place test order" : "Place order") +
                 " · " +
                 money(summary.total)}
           </button>
@@ -366,7 +376,8 @@ export function Checkout() {
 }
 export function Success() {
   const { state } = useLocation(),
-    { settings } = useShop();
+    { settings, testMode } = useShop();
+  const demo = !!testMode;
   if (!state?.number || state.demo !== demo)
     return (
       <Page privatePage title="Order details">
@@ -383,16 +394,18 @@ export function Success() {
     "Hello AA Garments! I have a question about order " + number + ".",
   );
   return (
-    <Page privatePage title={demo ? "Demo order created" : "Order received"}>
+    <Page privatePage title={demo ? "Test order created" : "Order received"}>
       <div className="confirmation">
         <small>Order number</small>
         <strong>{number}</strong>
         <p>Save this number to track your order with your mobile number.</p>
         <p>
           {methods[method]} ·{" "}
-          {method === "cod"
-            ? "Pay " + money(summary.total) + " on delivery."
-            : "Your payment is waiting for verification. Please do not pay again."}
+          {demo
+            ? "Test total " + money(summary.total) + ". No payment is due."
+            : method === "cod"
+              ? "Pay " + money(summary.total) + " on delivery."
+              : "Your payment is waiting for verification. Please do not pay again."}
         </p>
       </div>
       <Summary summary={summary} />
@@ -413,6 +426,7 @@ export function Success() {
 }
 export function Track() {
   const { state } = useLocation();
+  const { testMode } = useShop();
   const [result, set] = useState(null);
   const { busy, submit, error } = useFormAction();
   return (
@@ -425,7 +439,7 @@ export function Track() {
           const number = get("number").toUpperCase();
           if (!/^AA-[0-9]{6,19}$/.test(number))
             throw Error("Enter the order number in the format AA-000123.");
-          const found = await track(number, mobile(get("phone")));
+          const found = await track(number, mobile(get("phone")), testMode);
           if (!found)
             throw Error(
               "No matching order. Check your order number and mobile number.",
@@ -463,7 +477,7 @@ export function Track() {
   );
 }
 export function Inquiry() {
-  const { categories, products } = useShop();
+  const { categories, products, testMode: demo } = useShop();
   const query = new URLSearchParams(useLocation().search);
   const subject =
     categories.find((c) => c.slug === query.get("collection")) ||
@@ -497,7 +511,7 @@ export function Inquiry() {
             };
             if (details.name.length < 2 || details.message.length < 3)
               throw Error("Enter your full name and a message.");
-            await inquire(details);
+            if (!demo) await inquire(details);
             set(true);
           })}
         >
@@ -520,11 +534,7 @@ export function Inquiry() {
               label="Message"
               name="message"
               defaultValue={
-                subject?.preview
-                  ? `I’m interested in the ${subject.name} style preview. Could you share availability, sizes and pricing?`
-                  : subject
-                    ? "I’d like to ask about " + subject.name + ". "
-                    : ""
+                subject ? "I’d like to ask about " + subject.name + ". " : ""
               }
               minLength={3}
               maxLength={2000}

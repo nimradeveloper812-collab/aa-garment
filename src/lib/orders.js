@@ -102,6 +102,7 @@ async function simulate(phone, tx) {
   return id;
 }
 export async function submitOrder({
+  testMode,
   customer,
   summary,
   method,
@@ -118,7 +119,9 @@ export async function submitOrder({
       );
     await checkFile(file);
   }
-  if (demo) return simulate(customer.phone, tx);
+  if (demo || testMode) return simulate(customer.phone, tx);
+  if (summary.items.some((x) => String(x.product_id).startsWith("sample-")))
+    throw Error("Sample items cannot be ordered.");
   const items = summary.items.map(({ product_id, size, qty }) => ({
     product_id,
     size,
@@ -164,8 +167,8 @@ export async function submitOrder({
     );
   return data;
 }
-export async function track(number, phone) {
-  if (demo) {
+export async function track(number, phone, testMode) {
+  if (demo || testMode) {
     const value =
       demoOrders.get(number) || sessionStorage.getItem("aa-order-" + number);
     return value === (await hash(number + phone))

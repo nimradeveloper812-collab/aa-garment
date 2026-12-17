@@ -7,7 +7,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { catalog, storefront, price, demo, whatsapp } from "./lib/catalog";
+import { catalog, storefront, price, whatsapp } from "./lib/catalog";
 import {
   Context,
   CategoryPhoto,
@@ -22,8 +22,7 @@ import {
   Icon,
   shop,
 } from "./Store";
-const key = demo ? "aa-demo" : "aa-cart";
-function load() {
+function load(key) {
   try {
     return JSON.parse(localStorage.getItem(key) || "[]").filter(
       (x) =>
@@ -110,10 +109,7 @@ function BrowsePanel({ mode, close, categories, products, helpLinks }) {
             {styles.map((p) => (
               <Link key={p.id} to={"/product/" + encodeURIComponent(p.slug)}>
                 <Photo p={p} />
-                <span>
-                  {p.name}
-                  {p.preview && <small className="block">Style preview</small>}
-                </span>
+                <span>{p.name}</span>
                 <Icon name="arrow" />
               </Link>
             ))}
@@ -139,20 +135,23 @@ function BrowsePanel({ mode, close, categories, products, helpLinks }) {
   );
 }
 export default function App() {
-  const [cart, setCart] = useState(load),
+  const [cart, setCart] = useState([]),
     [data, D] = useState(null),
     [failed, F] = useState(false),
     [busy, B] = useState(true),
     [panel, P] = useState(""),
     [notice, H] = useState("");
-  const [saved, setSaved] = useState(() => {
+  const key = data?.testMode ? "aa-sample-v2" : "aa-cart";
+  const storageKey = useRef(null);
+  const [saved, setSaved] = useState([]);
+  function loadSaved(key) {
     try {
       const list = JSON.parse(localStorage.getItem(key + "-saved"));
       return Array.isArray(list) ? list : [];
     } catch {
       return [];
     }
-  });
+  }
   function toggle(id) {
     const list = saved.includes(id)
       ? saved.filter((x) => x !== id)
@@ -187,7 +186,14 @@ export default function App() {
       const next = await catalog();
       if (seq.current === id) {
         loaded.current = true;
-        D(storefront(next));
+        const store = storefront(next);
+        const nextKey = store.testMode ? "aa-sample-v2" : "aa-cart";
+        if (storageKey.current !== nextKey) {
+          storageKey.current = nextKey;
+          setCart(load(nextKey));
+          setSaved(loadSaved(nextKey));
+        }
+        D(store);
         F(false);
       }
     } catch {
@@ -282,7 +288,7 @@ export default function App() {
   const product = products.find(
     (p) => "/product/" + encodeURIComponent(p.slug) === loc.pathname,
   );
-  const wa = product?.preview ? "" : whatsapp(s, product);
+  const wa = whatsapp(s, product);
   const helpLinks = (
     <div className="footlinks">
       <Link to="/about">About us</Link>
@@ -300,7 +306,7 @@ export default function App() {
       >
         Collections <Icon name="down" />
       </button>
-      <Link to="/shop">{data.preview ? "All styles" : "Shop all"}</Link>
+      <Link to="/shop">Shop all</Link>
       <Link to="/about">Our story</Link>
     </>
   );
@@ -462,7 +468,6 @@ export default function App() {
         <div className="row legal">
           © {new Date().getFullYear()} AA Garments <span>Pakistan · PKR</span>
         </div>
-        {demo && <p>Demo collection · No real orders</p>}
       </footer>
       {wa && (
         <a className="wa" href={wa} aria-label="WhatsApp">

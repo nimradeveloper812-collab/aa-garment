@@ -1,3 +1,4 @@
+import { bands, cups, combinations } from "./variants";
 import { createClient } from "@supabase/supabase-js";
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: key } = import.meta.env;
 export const demo = location.protocol === "file:" || (!url && !key);
@@ -149,8 +150,7 @@ const samples = [
     name: "Blush Padded Bra",
     category: "bras",
     price: 1990,
-    description:
-      "Soft pink smooth cups with adjustable straps and a small centre bow.",
+    description: "Smooth cups with adjustable straps and a small centre bow.",
   },
   {
     image: 18,
@@ -201,22 +201,67 @@ const samples = [
       "A powder blue button-front set with a white daisy print and cream piping.",
   },
 ];
+const colourOptions = [
+  ["Rose", "Ivory", "Navy"],
+  ["Black", "Ruby"],
+  ["Ivory", "Champagne"],
+  ["Mauve", "Black", "Nude", "Blush"],
+  ["Sage", "Cocoa", "Black"],
+  ["Blush", "Ivory"],
+  ["Champagne", "Black"],
+  ["Navy", "Sage", "Rose"],
+  ["Ruby", "Emerald", "Black"],
+  ["Mauve", "Lilac"],
+  ["Nude", "Black"],
+  ["Black", "Sand"],
+  ["Sage", "Rose", "Navy"],
+  ["Rose stripe", "Blue"],
+  ["Lilac", "Mauve", "Cream"],
+  ["Champagne", "Ivory"],
+  ["Emerald", "Black", "Ruby"],
+  ["Blush", "Black", "Nude", "Ivory"],
+  ["Cocoa", "Black", "Sage"],
+  ["Black", "Champagne", "Ivory"],
+  ["Powder blue", "Ivory"],
+  ["Black", "Nude"],
+  ["Sand", "Black"],
+  ["Blue floral", "Pink"],
+];
 const products = samples.map(
   ({ image, name, category, price, description }) => ({
     id: "sample-" + image,
-    name,
+    name:
+      image === 17
+        ? "Classic Padded Bra"
+        : image === 3
+          ? "Everyday T-Shirt Bra"
+          : name,
     slug: slug(name),
+    colourPhotos: [3, 17].includes(image)
+      ? Object.fromEntries(
+          colourOptions[image].map((c, i) => [
+            c,
+            (demo ? "" : "/") +
+              image +
+              (i ? "-" + c.toLowerCase() : "") +
+              ".jpg",
+          ]),
+        )
+      : undefined,
     category_id: categories.find((c) => c.slug === category).id,
     price,
     description,
     sale_price:
       { 0: 3290, 4: 1790, 14: 4190, 19: 1590, 23: 3690 }[image] ?? null,
-    images: [image + ".jpg", ...(image === 0 ? ["rose.jpg"] : [])],
+    images: [
+      image + ".jpg",
+      ...(image === 0 ? ["rose.jpg"] : image === 12 ? ["sage.jpg"] : []),
+    ].map((src) => (demo ? src : "/" + src)),
     sizes:
-      category === "bras"
-        ? ["32B", "34B", "36B", "38B"]
-        : ["S", "M", "L", "XL"],
-    in_stock: image !== 5,
+      category === "bras" || image === 1
+        ? combinations(bands, cups, colourOptions[image])
+        : combinations(["S", "M", "L", "XL"], [], colourOptions[image]),
+    in_stock: true,
   }),
 );
 // Mix collections on the first page, preserving the same IDs on every visit.
@@ -225,51 +270,31 @@ const displayOrder = [
   10, 11,
 ];
 const featured = displayOrder.map((i) => products[i]);
-// Keep the inspiration gallery separate from inventory used to quote orders.
-export function storefront(data) {
-  if (demo || data.products.length) return data;
-  const previews = featured.flatMap(
-    ({ id, slug, name, description, images, category_id }) => {
-      const cat = data.categories.find(
-        (c) => c.slug === categories[category_id].slug,
-      );
-      return cat
-        ? [
-            {
-              id: "preview-" + id,
-              slug: "preview-" + slug,
-              name,
-              description,
-              category_id: cat.id,
-              images: images.map((src) => "/" + src),
-              preview: true,
-              in_stock: false,
-              sizes: [],
-            },
-          ]
-        : [];
+// Sample checkout runs locally. A published product replaces the entire sample range.
+function sampleStore() {
+  return {
+    categories,
+    products: featured,
+    testMode: true,
+    settings: {
+      delivery_fee: 200,
+      free_delivery_above: 5000,
+      jazzcash_number: "DEMO-JAZZ",
+      jazzcash_title: "Sample only",
+      easypaisa_number: "DEMO-EASY",
+      easypaisa_title: "Sample only",
+      iban: "DEMO-IBAN",
+      bank_title: "Sample only",
+      bank_name: "Example bank",
     },
-  );
-  return { ...data, products: previews, preview: previews.length > 0 };
+  };
+}
+export function storefront(data) {
+  return data.products.length ? data : sampleStore();
 }
 export let db;
 export async function catalog() {
-  if (demo)
-    return {
-      categories,
-      products: featured,
-      settings: {
-        delivery_fee: 200,
-        free_delivery_above: 5000,
-        jazzcash_number: "DEMO-JAZZ",
-        jazzcash_title: "Sample only",
-        easypaisa_number: "DEMO-EASY",
-        easypaisa_title: "Sample only",
-        iban: "DEMO-IBAN",
-        bank_title: "Sample only",
-        bank_name: "Example bank",
-      },
-    };
+  if (demo) return sampleStore();
   if (!url || !key) throw Error("Missing configuration");
   db ??= createClient(url, key, {
     auth: {

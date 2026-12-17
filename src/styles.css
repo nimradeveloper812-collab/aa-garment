@@ -2216,3 +2216,146 @@ footer .footlinks a {
     margin-left: 0;
   }
 }
+/* Product configuration */
+.variants fieldset {
+  margin: 0 0 20px;
+  min-width: 0;
+}
+.variants legend,
+.detail strong {
+  font-weight: 600;
+  font-size: 15px;
+}
+.variants legend span {
+  color: #525f52;
+  font-weight: 400;
+  margin-left: 8px;
+}
+.variants fieldset > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.variants button {
+  border: 1px solid #a1aa9f;
+  border-radius: 5px;
+  background: #fffdf9;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 7px 13px;
+  font-size: 15px;
+}
+.variants button:hover:not(:disabled) {
+  border-color: #243e32;
+}
+.variants button[aria-pressed="true"] {
+  background: #293a30;
+  color: white;
+  border-color: #293a30;
+}
+.variants button:disabled {
+  text-decoration: line-through;
+}
+.colourOption,
+.cardColours {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.swatch {
+  display: inline-block;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 1px solid #0002;
+  background: #f1ede8;
+}
+.colourOption[aria-pressed="true"] .swatch {
+  border-color: white;
+}
+.cardColours {
+  gap: 5px;
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+.cardColours small {
+  color: #545f54;
+  margin-left: 4px;
+  font-size: 13px;
+}
+.cardColours .swatch {
+  width: 14px;
+  height: 14px;
+}
+.detail .fit {
+  margin-block: 18px;
+}
+.detail .qty {
+  border-radius: 4px;
+  border-color: #a1aa9f;
+}
+.detail h1 {
+  font-size: clamp(36px, 3.4vw, 56px);
+}
+.detail .price {
+  font-size: 20px;
+}
+.catalogueTools .filters {
+  gap: 10px;
+  flex: 1 0 80%;
+  flex-wrap: wrap;
+}
+.catalogueTools .departments {
+  width: 100%;
+}
+.catalogueTools .filters .resultCount {
+  margin-left: auto;
+}
+@media (min-width: 951px) {
+  .gallery {
+    position: sticky;
+    top: 20px;
+    align-self: start;
+  }
+  .variants button {
+    min-width: 52px;
+  }
+}
+@media (max-width: 680px) {
+  .catalogueTools .filters select {
+    width: calc(50% - 5px);
+  }
+  .catalogueTools .filters .availability {
+    width: calc(50% - 5px);
+  }
+  .catalogueTools .filters .resultCount {
+    width: auto;
+  }
+  .catalogueTools .filters {
+    gap: 10px;
+    flex-basis: 100%;
+  }
+  .catalogueTools .filters select:last-child {
+    order: 3;
+  }
+  .variants button {
+    min-width: 44px;
+    padding: 7px 10px;
+  }
+  .variants fieldset > div {
+    gap: 6px;
+  }
+  .cardColours {
+    gap: 4px;
+  }
+  .cardColours small {
+    font-size: 12px;
+  }
+  .detail .fit {
+    margin-block: 16px;
+  }
+  .detail .gallery {
+    margin-bottom: 24px;
+  }
+}

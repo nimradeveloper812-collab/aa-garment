@@ -1,3 +1,4 @@
+import { bands, cups, combinations, dimensions, list } from "../lib/variants";
 import { useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { api, read, rows, useAction, useData, Input } from "./common";
@@ -137,7 +138,114 @@ export function ProductForm() {
     </>
   );
 }
+function optionsFromForm(f) {
+  const mode = f.get("sizing");
+  const sizes = list(f.get("sizes"));
+  const cupSizes = mode === "bra" ? list(f.get("cups")?.toUpperCase()) : [];
+  const colours = list(f.get("colours"));
+  if (!sizes.length) throw Error("Enter at least one size.");
+  if (
+    mode === "bra" &&
+    (sizes.some((b) => !/^\d{2,3}$/.test(b)) ||
+      !cupSizes.length ||
+      cupSizes.some((c) => !/^([A-Z]{1,4})$/.test(c)))
+  )
+    throw Error(
+      "Enter numeric bands and letter cups separately, e.g. 32, 34 and A, B, C, DD.",
+    );
+  if (mode !== "custom" && [...sizes, ...colours].some((x) => x.includes("·")))
+    throw Error("Separate options with commas.");
+  const values = combinations(sizes, cupSizes, colours);
+  if (values.some((v) => v.length > 60))
+    throw Error("Keep each size and colour combination under 61 characters.");
+  return values;
+}
+function Sizing({ values, bra }) {
+  const { fields } = dimensions(values);
+  const options = (key) => fields.find((f) => f.key === key)?.values || [];
+  const fits = options("size"),
+    cupSizes = options("cup"),
+    colours = options("colour");
+  const generated = combinations(fits, cupSizes, colours);
+  const irregular =
+    generated.length !== values.length ||
+    generated.some((v) => !values.includes(v));
+  const [mode, setMode] = useState(
+    irregular
+      ? "custom"
+      : cupSizes.length || (!values.length && bra)
+        ? "bra"
+        : "standard",
+  );
+  return (
+    <>
+      <label>
+        Sizing
+        <select
+          name="sizing"
+          value={mode}
+          onChange={(e) => setMode(e.target.value)}
+        >
+          <option value="standard">Standard sizes</option>
+          <option value="bra">Bra · band and cup</option>
+          <option value="custom">Individual combinations</option>
+        </select>
+      </label>
+      <div key={mode}>
+        <Input
+          required
+          title={
+            mode === "bra"
+              ? "Band sizes"
+              : mode === "custom"
+                ? "Allowed combinations"
+                : "Sizes"
+          }
+          name="sizes"
+          placeholder={
+            mode === "bra"
+              ? "32, 34, 36"
+              : mode === "custom"
+                ? "32A · Black, 34C · Blush"
+                : "S, M, L, XL"
+          }
+          defaultValue={(mode === "custom"
+            ? values
+            : mode === "bra" && !cupSizes.length
+              ? bands
+              : fits
+          ).join(", ")}
+        />
+        {mode === "bra" && (
+          <Input
+            required
+            title="Cup sizes"
+            name="cups"
+            defaultValue={(cupSizes.length ? cupSizes : cups).join(", ")}
+          />
+        )}
+        {mode !== "custom" && (
+          <Input
+            title="Colours (optional)"
+            name="colours"
+            placeholder="Black, Blush, Ivory"
+            defaultValue={colours.join(", ")}
+          />
+        )}
+        <small>
+          {mode === "custom"
+            ? "List only available combinations, e.g. 32A · Black, 34C · Blush."
+            : "Separate options with commas. Every combination will be available."}
+        </small>
+      </div>
+    </>
+  );
+}
 function Edit({ p, cats }) {
+  const [category, setCategory] = useState(p.category_id || "");
+  const bra = cats.some(
+    (c) => String(c.id) === String(category) && c.slug === "bras",
+  );
   const [images, I] = useState(p.images || []),
     [handle, H] = useState(p.slug || ""),
     [manual, M] = useState(!!p.id),
@@ -175,19 +283,7 @@ function Edit({ p, cats }) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     run(async () => {
-      const sizes = [
-        ...new Set(
-          f
-            .get("sizes")
-            .split(",")
-            .map((v) => v.trim())
-            .filter(Boolean),
-        ),
-      ];
-      if (!sizes.length || sizes.some((s) => s.length > 60))
-        throw Error(
-          "Enter sizes separated by commas, up to 60 characters each.",
-        );
+      const sizes = optionsFromForm(f);
       const row = {
         name: f.get("name").trim(),
         slug: handle.trim(),
@@ -244,7 +340,8 @@ function Edit({ p, cats }) {
               <select
                 name="category"
                 required
-                defaultValue={p.category_id || ""}
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
               >
                 <option value="">Choose category</option>
                 {cats.map((c) => (
