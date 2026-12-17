@@ -14,6 +14,8 @@ const path = (p) => "/product/" + encodeURIComponent(p.slug);
 const asset = (s) =>
   location.protocol === "file:" ? "public/" + s : demo ? "/" + s : s;
 const icons = {
+  home: "M3 10 12 2l9 8v11h-6v-7H9v7H3Z",
+  grid: "M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z",
   down: "M5 9l7 7 7-7",
   zoom: "M10 6v8M6 10h8M16 16l6 6M18.5 10a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0",
   heart: "M12 21 3 12C-3 4 7 0 12 6 17 0 27 4 21 12Z",
@@ -109,7 +111,7 @@ function Cards({ rows }) {
               )}
             </div>
             <div className="caption">
-              <h3>{p.name}</h3>
+              <p className="styleName">{p.name}</p>
               <Price p={p} />
             </div>
           </Link>
@@ -275,11 +277,30 @@ function Feature() {
   );
   const slide = slides[active] || slides[0];
   const category = categories.find((c) => c.slug === slide.slug);
+  const touch = useRef(null);
   return (
     <section
       className={"campaign " + (slide.slug || "")}
       aria-label="Featured collections"
       aria-roledescription="carousel"
+      onTouchStart={(e) => {
+        touch.current = e.touches.length === 1 ? e.touches[0] : null;
+      }}
+      onTouchEnd={(e) => {
+        const start = touch.current;
+        touch.current = null;
+        if (!start) return;
+        const end = e.changedTouches[0];
+        const dx = end.clientX - start.clientX;
+        if (
+          Math.abs(dx) > 55 &&
+          Math.abs(dx) > 2 * Math.abs(end.clientY - start.clientY)
+        )
+          choose(
+            (slides.indexOf(slide) - Math.sign(dx) + slides.length) %
+              slides.length,
+          );
+      }}
     >
       <img
         key={slide.image}
@@ -304,7 +325,11 @@ function Feature() {
         </div>
         {slides.length > 1 && (
           <div className="pager">
-            <div className="segments">
+            <div
+              className="segments"
+              role="group"
+              aria-label="Choose a collection"
+            >
               <span>0{slides.indexOf(slide) + 1}</span>
               {slides.map((item, i) => (
                 <button
@@ -312,7 +337,10 @@ function Feature() {
                   aria-label={item.label}
                   aria-pressed={item === slide}
                   onClick={() => choose(i)}
-                />
+                  title={item.label}
+                >
+                  <img src={assetHero.replace("rose.jpg", item.image)} alt="" />
+                </button>
               ))}
               <span>0{slides.length}</span>
             </div>
@@ -338,7 +366,7 @@ function Feature() {
     </section>
   );
 }
-function FitGuide() {
+function FitGuide({ to = "/inquiry" }) {
   return (
     <details className="fit">
       <summary>How to measure for your size</summary>
@@ -355,7 +383,7 @@ function FitGuide() {
         Fit varies by style. Ask us for the garment measurements before choosing
         a size.
       </p>
-      <Link className="underline" to="/inquiry">
+      <Link className="underline" to={to}>
         Get sizing help
       </Link>
     </details>
@@ -472,27 +500,41 @@ function Shop() {
       <section className="wrap center">
         <Meta title={cat?.name || "Collections"} />
         {cat ? (
-          <div className="launch">
-            <CategoryPhoto category={cat} products={products} />
-            <div>
-              <Link to="/shop" className="underline">
-                All collections
-              </Link>
-              <h1>{cat.name}</h1>
-              <p>
-                This collection is coming soon. Ask us about sizes, colours or
-                availability.
-              </p>
-              <Link
-                className="btn mt-6"
-                to={"/inquiry?collection=" + encodeURIComponent(cat.slug)}
-              >
-                Ask about {cat.name}
-              </Link>
-              <Favorite item={cat} category />
-              <FitGuide />
+          <>
+            <div className="launch">
+              <CategoryPhoto category={cat} products={products} />
+              <div>
+                <Link to="/shop" className="underline">
+                  All collections
+                </Link>
+                <h1>{cat.name}</h1>
+                <p>
+                  This collection is coming soon. Ask us about sizes, colours or
+                  availability.
+                </p>
+                <Link
+                  className="btn mt-6"
+                  to={"/inquiry?collection=" + encodeURIComponent(cat.slug)}
+                >
+                  Ask about {cat.name}
+                </Link>
+                <Favorite item={cat} category />
+                <FitGuide
+                  to={"/inquiry?collection=" + encodeURIComponent(cat.slug)}
+                />
+              </div>
             </div>
-          </div>
+            {categories.length > 1 && (
+              <section className="moreCollections">
+                <h2>
+                  Explore other <em>collections</em>
+                </h2>
+                <Collections
+                  items={categories.filter((c) => c.id !== cat.id).slice(0, 5)}
+                />
+              </section>
+            )}
+          </>
         ) : (
           <>
             <h1>{term ? "Search results" : "Collections"}</h1>
@@ -573,7 +615,7 @@ function Shop() {
           />{" "}
           In stock
         </label>
-        <span aria-live="polite">
+        <span className="resultCount" aria-live="polite">
           {rows.length} {rows.length === 1 ? "style" : "styles"}
         </span>
         <select
@@ -588,6 +630,11 @@ function Shop() {
       </div>
       {q.get("q") && (
         <button onClick={() => update("q", "")}>Search: {q.get("q")} ×</button>
+      )}
+      {(filter || term || size || available) && (
+        <Link className="clearFilters" to="/shop">
+          Clear all filters
+        </Link>
       )}
       <Cards rows={rows.slice((page - 1) * 8, page * 8)} />
       {!filter && !term && !size && !available && (
@@ -616,19 +663,19 @@ function Shop() {
     </section>
   );
 }
-function Qty({ n, set }) {
+function Qty({ n, set, item = "item" }) {
   return (
     <div className="qty">
       <button
-        aria-label="Decrease"
+        aria-label={"Decrease quantity for " + item}
         disabled={n <= 1}
         onClick={() => set(n - 1)}
       >
         −
       </button>
-      {n}
+      <span aria-live="polite">{n}</span>
       <button
-        aria-label="Increase"
+        aria-label={"Increase quantity for " + item}
         disabled={n >= 99}
         onClick={() => set(n + 1)}
       >
@@ -695,7 +742,9 @@ function Gallery({ p }) {
             <button aria-label="Previous photo" onClick={() => move(-1)}>
               <Icon name="arrow" />
             </button>
-            {i + 1} / {p.images.length}
+            <span aria-live="polite">
+              {i + 1} / {p.images.length}
+            </span>
             <button aria-label="Next photo" onClick={() => move(1)}>
               <Icon name="arrow" />
             </button>
@@ -710,12 +759,16 @@ function Product() {
     { products, cart, save, settings } = useShop(),
     nav = useNavigate();
   const p = products.find((p) => p.slug === slug);
+  const sizesRef = useRef(null);
   const [size, S] = useState(""),
     [n, N] = useState(1),
     [msg, M] = useState("");
   if (!p) return <Missing />;
   function add(go) {
-    if (!size) return M("Please choose a size first.");
+    if (!size) {
+      sizesRef.current?.querySelector("button")?.focus();
+      return M("Please choose a size first.");
+    }
     const item = cart.find((x) => x.product_id === p.id && x.size === size);
     if ((item?.qty || 0) + n > 99) return M("Maximum 99 per size.");
     save(
@@ -752,9 +805,14 @@ function Product() {
         <p className="my-5 whitespace-pre-line">{p.description}</p>
         {p.in_stock && p.sizes?.length ? (
           <>
-            <FitGuide />
+            <FitGuide to={"/inquiry?style=" + encodeURIComponent(p.slug)} />
             <strong>Choose size</strong>
-            <div className="flex flex-wrap gap-2 my-3">
+            <div
+              ref={sizesRef}
+              role="group"
+              aria-label="Sizes"
+              className="flex flex-wrap gap-2 my-3"
+            >
               {p.sizes.map((s) => (
                 <button
                   className={"size " + (s === size ? "chosen" : "")}
@@ -818,7 +876,9 @@ function Cart() {
     0,
   );
   return (
-    <section className={"wrap max-w-3xl" + (!items.length ? " center" : "")}>
+    <section
+      className={"wrap max-w-3xl" + (!items.length ? " center" : " cartPage")}
+    >
       <Meta title="Your cart" />
       {items.length > 0 && <h1>Your cart</h1>}
       {!items.length ? (
@@ -848,6 +908,7 @@ function Cart() {
                   <>
                     <Price p={p} />
                     <Qty
+                      item={p.name + ", " + x.size}
                       n={x.qty}
                       set={(qty) =>
                         save(cart.map((a) => (a === x ? { ...x, qty } : a)))
@@ -861,6 +922,9 @@ function Cart() {
               <div>
                 {ok && money(price(p) * x.qty)}
                 <button
+                  aria-label={
+                    "Remove " + (p?.name || "unavailable item") + ", " + x.size
+                  }
                   className="block underline"
                   onClick={() => save(cart.filter((a) => a !== x))}
                 >
@@ -869,7 +933,7 @@ function Cart() {
               </div>
             </div>
           ))}
-          <div className="row my-6">
+          <div className="row my-6" aria-live="polite" aria-atomic="true">
             <strong>Subtotal</strong>
             {money(total)}
           </div>
@@ -901,7 +965,10 @@ function Cart() {
           )}{" "}
         </>
       )}
-      <Link className="btn mt-6" to="/shop">
+      <Link
+        className={"btn mt-6" + (items.length ? " outlineBtn" : "")}
+        to="/shop"
+      >
         Continue shopping
       </Link>
     </section>
@@ -929,4 +996,5 @@ export {
   useShop,
   Meta,
   Photo,
+  CategoryPhoto,
 };

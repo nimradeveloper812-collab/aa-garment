@@ -24,7 +24,7 @@ const js = files
   .code.replace(/<\/script/gi, "<\\/script");
 writeFileSync(
   "Preview.html",
-  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' +
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AA Garments | Offline preview</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>' +
     css +
     '</style></head><body><div id="root"></div><script>' +
     js +

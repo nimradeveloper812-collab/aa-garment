@@ -10,6 +10,8 @@ import {
 import { catalog, price, demo, whatsapp } from "./lib/catalog";
 import {
   Context,
+  CategoryPhoto,
+  Photo,
   matchesCategory,
   Home,
   Saved,
@@ -68,6 +70,11 @@ function BrowsePanel({ mode, close, categories, products, helpLinks }) {
       }}
     >
       <div className="panelBody">
+        <span className="sr-only" role="status">
+          {query
+            ? `${styles.length} suggested styles and ${matches.length} collections`
+            : ""}
+        </span>
         <div className="row">
           <h2>{searching ? "Search" : "Menu"}</h2>
           <button aria-label="Close" onClick={close}>
@@ -102,7 +109,8 @@ function BrowsePanel({ mode, close, categories, products, helpLinks }) {
             <span className="label">Styles</span>
             {styles.map((p) => (
               <Link key={p.id} to={"/product/" + encodeURIComponent(p.slug)}>
-                {p.name}
+                <Photo p={p} />
+                <span>{p.name}</span>
                 <Icon name="arrow" />
               </Link>
             ))}
@@ -111,7 +119,8 @@ function BrowsePanel({ mode, close, categories, products, helpLinks }) {
         {matches.length > 0 && <span className="label">Collections</span>}
         {matches.slice(0, searching && !query ? 5 : undefined).map((c) => (
           <Link key={c.id} to={shop(c)}>
-            {c.name}
+            <CategoryPhoto category={c} products={products} />
+            <span>{c.name}</span>
             <Icon name="arrow" />
           </Link>
         ))}
@@ -152,13 +161,19 @@ export default function App() {
       H("Saved items will only last until you reload.");
     }
   }
-  useEffect(() => {
-    const close = (e) => {
-      if (e.key === "Escape") P("");
-    };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, []);
+
+  const lastQuery = useRef(""),
+    main = useRef(null),
+    lastPath = useRef(null),
+    opener = useRef(null);
+  function openPanel(e, mode) {
+    opener.current = e.currentTarget;
+    P(mode);
+  }
+  function closePanel() {
+    P("");
+    requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
+  }
   const loc = useLocation(),
     seq = useRef(0),
     loaded = useRef(false);
@@ -197,7 +212,28 @@ export default function App() {
   }, []);
   useEffect(() => {
     P("");
-    window.scrollTo(0, 0);
+    const categoryChanged =
+      new URLSearchParams(lastQuery.current).get("category") !==
+      new URLSearchParams(loc.search).get("category");
+    if (
+      lastPath.current !== loc.pathname ||
+      panel ||
+      (categoryChanged && !document.activeElement?.matches("select"))
+    ) {
+      if (lastPath.current)
+        requestAnimationFrame(() =>
+          main.current?.focus({ preventScroll: true }),
+        );
+      window.scrollTo(0, 0);
+    } else if (loc.pathname === "/shop") {
+      const oldPage = new URLSearchParams(lastQuery.current).get("page");
+      if (oldPage !== new URLSearchParams(loc.search).get("page")) {
+        main.current?.focus({ preventScroll: true });
+        window.scrollTo(0, 0);
+      }
+    }
+    lastPath.current = loc.pathname;
+    lastQuery.current = loc.search;
     if (["/cart", "/checkout"].includes(loc.pathname) && data) refresh();
   }, [loc.key]);
   useEffect(() => {
@@ -230,8 +266,8 @@ export default function App() {
     );
   if (!data)
     return (
-      <main role="status" className="brand grid place-items-center w-full">
-        <span>AA Garments</span>
+      <main className="brand grid place-items-center w-full">
+        <span role="status">Loading AA Garments…</span>
       </main>
     );
   const { settings: s, categories, products } = data;
@@ -252,7 +288,7 @@ export default function App() {
       <button
         className="browseLink"
         aria-expanded={panel === "menu"}
-        onClick={() => P("menu")}
+        onClick={(e) => openPanel(e, "menu")}
       >
         Collections <Icon name="down" />
       </button>
@@ -264,7 +300,18 @@ export default function App() {
     <Context.Provider
       value={{ ...data, cart, save, refresh, busy, saved, toggle }}
     >
-      <div className="strip">
+      <a
+        className="skip"
+        href="#content"
+        onClick={(e) => {
+          e.preventDefault();
+          main.current?.focus();
+          main.current?.scrollIntoView();
+        }}
+      >
+        Skip to main content
+      </a>
+      <div className="strip" role="region" aria-label="Store information">
         <Icon name="stars" /> Sleepwear &amp; intimates for women in Pakistan{" "}
         <Icon name="stars" />
       </div>
@@ -273,14 +320,14 @@ export default function App() {
           className="hamb"
           aria-label="Menu"
           aria-expanded={panel === "menu"}
-          onClick={() => P(panel === "menu" ? "" : "menu")}
+          onClick={(e) => openPanel(e, "menu")}
         >
           <Icon name="menu" />
         </button>
         <Link className="brand" to="/">
           <span className="wordmark">AA Garments</span>
         </Link>
-        <nav>{navLinks}</nav>
+        <nav aria-label="Main">{navLinks}</nav>
         <div className="tools">
           <Link className="trackingLink" to="/track">
             Track order
@@ -288,15 +335,25 @@ export default function App() {
           <button
             aria-label="Search"
             aria-expanded={panel === "search"}
-            onClick={() => P(panel === "search" ? "" : "search")}
+            onClick={(e) => openPanel(e, "search")}
           >
             <Icon name="search" />
           </button>
-          <Link className="bag" to="/saved" aria-label="Wishlist">
+          <Link
+            className="bag"
+            to="/saved"
+            aria-label={"Wishlist, " + saved.length + " saved"}
+          >
             <Icon name="heart" />
             {saved.length > 0 && <b>{saved.length}</b>}
           </Link>
-          <Link className="bag" to="/cart" aria-label="Cart">
+          <Link
+            className="bag"
+            to="/cart"
+            aria-label={
+              "Cart, " + cart.reduce((n, x) => n + x.qty, 0) + " items"
+            }
+          >
             <Icon name="bag" />
             {cart.length > 0 && <b>{cart.reduce((s, x) => s + x.qty, 0)}</b>}
           </Link>
@@ -305,7 +362,7 @@ export default function App() {
       {panel && (
         <BrowsePanel
           mode={panel}
-          close={() => P("")}
+          close={closePanel}
           categories={categories}
           products={products}
           helpLinks={helpLinks}
@@ -316,7 +373,26 @@ export default function App() {
           {notice} <button onClick={() => H("")}>Dismiss</button>
         </div>
       )}
-      <main>
+      <nav className="quickNav" aria-label="Shopping">
+        {[
+          ["/", "Home", "home"],
+          ["/shop", "Shop", "grid"],
+          ["/saved", "Wishlist", "heart", saved.length],
+          ["/track", "Track", "truck"],
+          ["/cart", "Cart", "bag", cart.reduce((sum, x) => sum + x.qty, 0)],
+        ].map(([to, label, icon, count]) => (
+          <Link
+            key={to}
+            to={to}
+            aria-current={loc.pathname === to ? "page" : undefined}
+          >
+            <Icon name={icon} />
+            {label}
+            {count > 0 && <b>{count}</b>}
+          </Link>
+        ))}
+      </nav>
+      <main id="content" tabIndex={-1} ref={main} aria-label="Store content">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/saved" element={<Saved />} />

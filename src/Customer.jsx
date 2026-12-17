@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect, useId } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Meta, useShop, Photo } from "./Store";
@@ -34,9 +34,13 @@ function Page({ title, children, wide = false, privatePage = false }) {
   );
 }
 function useFormAction() {
-  const lock = useRef(false);
+  const lock = useRef(false),
+    alert = useRef(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  useEffect(() => {
+    if (error) alert.current?.focus();
+  }, [error]);
   function submit(action) {
     return async (e) => {
       e.preventDefault();
@@ -64,7 +68,7 @@ function useFormAction() {
     busy,
     submit,
     error: error ? (
-      <p role="alert" className="problem">
+      <p ref={alert} tabIndex={-1} role="alert" className="problem">
         {error}
       </p>
     ) : null,
@@ -72,12 +76,31 @@ function useFormAction() {
 }
 function Field({ label, name, area = false, optional = false, ...props }) {
   const Tag = area ? "textarea" : "input";
+  const hintId = useId();
+  const hint = {
+    phone: "Use a Pakistani mobile number, e.g. 0300 1234567.",
+    number: "Find this on your order confirmation, e.g. AA-000123.",
+    address: "Include house number, street, area and a nearby landmark.",
+  }[name];
   return (
-    <label className="field">
-      {label}
-      {optional ? " (optional)" : ""}
-      <Tag name={name} required={!optional} {...props} />
-    </label>
+    <div className="field">
+      <label htmlFor={hintId + "-control"}>
+        {label}
+        {optional ? " (optional)" : ""}
+      </label>
+      <Tag
+        id={hintId + "-control"}
+        name={name}
+        required={!optional}
+        aria-describedby={hint ? hintId : undefined}
+        {...props}
+      />
+      {hint && (
+        <small id={hintId} className="hint">
+          {hint}
+        </small>
+      )}
+    </div>
   );
 }
 const Phone = () => (
@@ -410,6 +433,9 @@ export function Track() {
           set(found);
         })}
       >
+        <p>
+          Enter your order number and the mobile number you used at checkout.
+        </p>
         <fieldset disabled={busy}>
           <Field
             label="Order number"

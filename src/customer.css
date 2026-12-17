@@ -22,8 +22,8 @@
   padding: 16px 20px;
   margin: 16px 0;
   border-radius: 16px;
-  background: #ffeff6;
-  color: #760546;
+  background: #faf0ed;
+  color: #522032;
 }
 .sample {
   font-size: 14px;
@@ -54,7 +54,7 @@
   background: #fff;
   border: 1px solid #f1dce6;
   padding: clamp(18px, 2.3vw, 30px);
-  border-radius: 22px;
+  border-radius: 8px;
   box-shadow: 0 8px 32px #77013c09;
 }
 .steps .box + .box {
@@ -68,10 +68,10 @@
 }
 .customer :is(input, textarea) {
   display: block;
-  border: 1px solid #d8bccb;
-  border-radius: 10px;
+  border: 1px solid #947c84;
+  border-radius: 4px;
   background: white;
-  font: 400 16px/1.4 Arial;
+  font: 400 16px/1.4 var(--font-sans);
   padding: 12px;
   margin-top: 6px;
   color: #321025;
@@ -161,8 +161,7 @@
   font-size: 20px;
   font-weight: 600;
 }
-.customer .edit,
-.footlinks a {
+.customer .edit {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -182,12 +181,7 @@
 .confirmation p {
   margin: 12px 0;
 }
-.footlinks {
-  display: flex;
-  gap: 0 24px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
+
 @media (max-width: 820px) {
   .checkoutGrid {
     grid-template-columns: minmax(0, 1fr);
@@ -220,28 +214,6 @@
   }
   .checkoutSide .summary {
     display: none;
-  }
-  #root:has(.customer form) .strip {
-    position: sticky;
-    top: 0;
-    height: 52px;
-    z-index: 3;
-    justify-content: center;
-    padding-left: 52px;
-    text-transform: none;
-    font-size: 14px;
-  }
-  #root:has(.customer form) .strip span { display: none }
-  #root:has(.customer form) .strip::after { content: "AA Garments  ·  Customer support" }
-  #root:has(.customer form) .support { top: 58px; bottom: auto; }
-  #root:has(.customer form) .wa {
-    top: 4px;
-    bottom: auto;
-    left: 10px;
-    right: auto;
-    width: 44px;
-    height: 44px;
-    box-shadow: none;
   }
   .customer :is(input, textarea) {
     scroll-margin: 80px 0;
