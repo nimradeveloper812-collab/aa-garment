@@ -437,6 +437,11 @@ export function Track() {
   );
 }
 export function Inquiry() {
+  const { categories, products } = useShop();
+  const query = new URLSearchParams(useLocation().search);
+  const subject =
+    categories.find((c) => c.slug === query.get("collection")) ||
+    products.find((p) => p.slug === query.get("style"));
   const [done, set] = useState(false);
   const { busy, error, submit } = useFormAction();
   return (
@@ -488,6 +493,9 @@ export function Inquiry() {
               area
               label="Message"
               name="message"
+              defaultValue={
+                subject ? "I’d like to ask about " + subject.name + ". " : ""
+              }
               minLength={3}
               maxLength={2000}
             />

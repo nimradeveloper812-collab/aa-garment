@@ -1,4 +1,4 @@
-import { useState, useContext, createContext } from "react";
+import { useRef, useState, useContext, createContext } from "react";
 import { Helmet } from "react-helmet-async";
 import {
   Link,
@@ -14,6 +14,9 @@ const path = (p) => "/product/" + encodeURIComponent(p.slug);
 const asset = (s) =>
   location.protocol === "file:" ? "public/" + s : demo ? "/" + s : s;
 const icons = {
+  heart: "M12 21 3 12C-3 4 7 0 12 6 17 0 27 4 21 12Z",
+  moon: "M19 17A10 10 0 0 1 8 2a10 10 0 1 0 11 15ZM17 2Q17 7 22 7Q17 7 17 12Q17 7 12 7Q17 7 17 2ZM10 12v3m-1.5-1.5h3",
+  stars: "M10 3Q10 12 2 12Q10 12 10 21Q10 12 18 12Q10 12 10 3ZM19 2v6m-3-3h6",
   bag: "M4 7h16l1 15H3L4 7ZM8 9V6a4 4 0 0 1 8 0v3",
   search: "M17 17l5 5M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0",
   menu: "M2 5h20M2 12h20M2 19h20",
@@ -74,29 +77,47 @@ function Price({ p }) {
     </div>
   );
 }
+function Favorite({ item, category = false }) {
+  const { saved, toggle } = useShop();
+  const id = (category ? "collection:" : "product:") + item.id;
+  return (
+    <button
+      type="button"
+      className="favorite"
+      aria-label={"Save " + item.name}
+      aria-pressed={saved.includes(id)}
+      onClick={() => toggle(id)}
+    >
+      <Icon name="heart" />
+    </button>
+  );
+}
 function Cards({ rows }) {
   return rows.length ? (
     <div className="cards">
       {rows.map((p) => (
-        <Link key={p.id} to={path(p)}>
-          <div className="relative overflow-hidden">
-            <Photo p={p} />
-            {(!p.in_stock || p.sale_price != null) && (
-              <small className="badge">
-                {p.in_stock ? "Sale" : "Sold out"}
-              </small>
-            )}
-          </div>
-          <div className="caption">
-            <h3>{p.name}</h3>
-            <Price p={p} />
-          </div>
-        </Link>
+        <article key={p.id} className="relative">
+          <Link to={path(p)}>
+            <div className="relative overflow-hidden">
+              <Photo p={p} />
+              {(!p.in_stock || p.sale_price != null) && (
+                <small className="badge">
+                  {p.in_stock ? "Sale" : "Sold out"}
+                </small>
+              )}
+            </div>
+            <div className="caption">
+              <h3>{p.name}</h3>
+              <Price p={p} />
+            </div>
+          </Link>
+          <Favorite item={p} />
+        </article>
       ))}
     </div>
   ) : (
     <p className="py-10">
-      No products here yet.{" "}
+      No matching styles.{" "}
       <Link className="underline" to="/shop">
         Browse all
       </Link>
@@ -131,11 +152,84 @@ function CategoryPhoto({ category, products }) {
     />
   );
 }
+function Collections({ items, rail = false }) {
+  const { products } = useShop();
+  const ref = useRef(null);
+  function move(direction) {
+    const el = ref.current;
+    const end = el.scrollWidth - el.clientWidth;
+    const step = el.children[1].offsetLeft - el.children[0].offsetLeft;
+    const left =
+      direction > 0 && el.scrollLeft >= end - 2
+        ? 0
+        : direction < 0 && el.scrollLeft <= 2
+          ? end
+          : el.scrollLeft + direction * step;
+    el.scrollTo({ left });
+  }
+  return (
+    <>
+      {rail && (
+        <div className="railTitle">
+          <h2>Shop by category</h2>
+          {items.length > 1 && (
+            <div className="arrows">
+              <button aria-label="Previous categories" onClick={() => move(-1)}>
+                <Icon name="arrow" />
+              </button>
+              <button aria-label="Next categories" onClick={() => move(1)}>
+                <Icon name="arrow" />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      <div ref={ref} className={"categories" + (rail ? " rail" : "")}>
+        {items.map((c) => (
+          <article className="relative" key={c.id}>
+            <Link to={shop(c)}>
+              <div className="crop">
+                <CategoryPhoto category={c} products={products} />
+              </div>
+              {c.name}
+            </Link>
+            {!rail && <Favorite item={c} category />}
+          </article>
+        ))}
+      </div>
+    </>
+  );
+}
+function Saved() {
+  const { saved, products, categories } = useShop();
+  const styles = products.filter((p) => saved.includes("product:" + p.id));
+  const groups = categories.filter((c) => saved.includes("collection:" + c.id));
+  return (
+    <section className="wrap center">
+      <Meta title="Wishlist" />
+      <Helmet>
+        <meta name="robots" content="noindex" />
+      </Helmet>
+      <h1>Wishlist</h1>
+      {styles.length + groups.length === 0 && (
+        <p>Tap the heart on a collection or style to save it on this device.</p>
+      )}
+      {styles.length > 0 && <Cards rows={styles} />}
+      {groups.length > 0 && <Collections items={groups} />}
+      <Link className="btn mt-6" to="/shop">
+        Explore the shop <Icon name="arrow" />
+      </Link>
+    </section>
+  );
+}
 function Home() {
   const { categories, products } = useShop();
   return (
     <>
-      <Meta title="Women's sleepwear & lingerie" />
+      <Meta
+        title="Women’s sleepwear & lingerie"
+        desc="Explore AA Garments Pakistan for satin pyjamas, lingerie, bridal sets and everyday essentials."
+      />
       <section className="hero">
         <img
           src={assetHero}
@@ -143,57 +237,58 @@ function Home() {
           fetchPriority="high"
         />
         <div>
-          <span className="label">♡ &nbsp; The sleepwear edit</span>
+          <span className="label">
+            <Icon name="stars" /> The sleepwear edit
+          </span>
           <h1>
             Soft days,
             <br />
             <em>sweeter nights.</em>
           </h1>
-          <p>From satin PJs to delicate lace sets.</p>
+          <p>
+            Discover satin pyjamas, delicate lingerie
+            <br /> and everyday essentials.
+          </p>
           <Link className="btn" to="/shop">
-            Shop now <Icon name="arrow" />
+            {products.length ? "Shop now" : "Explore collections"}{" "}
+            <Icon name="arrow" />
           </Link>
-          {categories.find((c) => c.slug === "bridal-sets") && (
-            <Link
-              className="btn outlineBtn"
-              to={shop(categories.find((c) => c.slug === "bridal-sets"))}
-            >
-              Shop bridal sets
-            </Link>
-          )}
         </div>
       </section>
+      {categories.length > 0 && (
+        <section className="wrap">
+          <Collections items={categories} rail />
+        </section>
+      )}
       {products.length > 0 && (
-        <section className="shelf center">
-          <span className="label">Just in</span>
-          <h2>New arrivals 💕</h2>
-          <Cards rows={products.slice(0, 6)} />
-          <Link className="btn outlineBtn" to="/shop">
+        <section className="wrap center">
+          <h2>New arrivals</h2>
+          <Cards rows={products.slice(0, 8)} />
+          <Link className="btn outlineBtn mt-8" to="/shop">
             Shop all styles
           </Link>
         </section>
       )}
-      <section className="wrap center">
-        <h2>Shop by category</h2>
-        {!products.length && (
-          <p className="mb-6">Our first collection is coming soon.</p>
-        )}
-        <div className="categories">
-          {categories.map((c) => (
-            <Link key={c.id} to={shop(c)}>
-              <CategoryPhoto category={c} products={products} />
-              {c.name}
-            </Link>
-          ))}
-        </div>
+      <section className="assistance">
+        <Link to="/inquiry">
+          <Icon name="chat" />
+          <span>
+            Ask about sizing<small>Get help finding your fit</small>
+          </span>
+        </Link>
+        <Link to="/track">
+          <Icon name="truck" />
+          <span>
+            Track your order<small>Check your latest order status</small>
+          </span>
+        </Link>
+        <Link to="/saved">
+          <Icon name="heart" />
+          <span>
+            Your wishlist<small>Revisit your favourites</small>
+          </span>
+        </Link>
       </section>
-      {products.length > 6 && (
-        <section className="shelf center">
-          <span className="label">More to explore</span>
-          <h2>Our picks 🎀</h2>
-          <Cards rows={products.slice(6, 12)} />
-        </section>
-      )}
     </>
   );
 }
@@ -212,10 +307,72 @@ function Shop() {
   const filter = q.get("category"),
     sort = q.get("sort");
   const cat = categories.find((c) => c.slug === filter);
+  const term = (q.get("q") || "").trim().toLowerCase();
+  const groups = categories.filter(
+    (c) =>
+      c.name.toLowerCase().includes(term) ||
+      (c.slug === "pjs" && "pyjamas pajamas sleepwear".includes(term)),
+  );
+  if (
+    !products.length ||
+    (cat && !products.some((p) => p.category_id === cat.id))
+  )
+    return (
+      <section className="wrap center">
+        <Meta title={cat?.name || "Collections"} />
+        {cat ? (
+          <div className="launch">
+            <CategoryPhoto category={cat} products={products} />
+            <div>
+              <Link to="/shop" className="underline">
+                All collections
+              </Link>
+              <h1>{cat.name}</h1>
+              <p>
+                This collection is coming soon. Ask us about sizes, colours or
+                availability.
+              </p>
+              <Link
+                className="btn mt-6"
+                to={"/inquiry?collection=" + encodeURIComponent(cat.slug)}
+              >
+                Ask about {cat.name}
+              </Link>
+              <Favorite item={cat} category />
+            </div>
+          </div>
+        ) : (
+          <>
+            <h1>{term ? "Search results" : "Collections"}</h1>
+            <p>
+              {term
+                ? "Results for “" + term + "”"
+                : "Our first styles are coming soon. Save your favourite collections to your wishlist."}
+            </p>
+            {groups.length ? (
+              <Collections items={groups} />
+            ) : (
+              <p className="mt-6">
+                No collections found.{" "}
+                <Link className="underline" to="/inquiry">
+                  Ask about a style
+                </Link>
+              </p>
+            )}
+            {term && (
+              <Link className="btn mt-6" to="/shop">
+                View all collections
+              </Link>
+            )}
+          </>
+        )}
+      </section>
+    );
   const rows = products.filter(
     (p) =>
       (!filter || p.category_id === cat?.id) &&
-      p.name.toLowerCase().includes((q.get("q") || "").toLowerCase().trim()),
+      (p.name.toLowerCase().includes(term) ||
+        groups.some((c) => c.id === p.category_id)),
   );
   if (sort)
     rows.sort((a, b) => (price(a) - price(b)) * (sort === "low" ? 1 : -1));
@@ -224,7 +381,10 @@ function Shop() {
   return (
     <section className="wrap">
       <Meta title={cat?.name || "Shop all"} />
-      <h1>{cat?.name || "Shop all"}</h1>
+      <div className="row">
+        <h1>{cat?.name || "Shop all"}</h1>
+        {cat && <Favorite item={cat} category />}
+      </div>
       <div className="row filters">
         <select
           aria-label="Category"
@@ -252,6 +412,12 @@ function Shop() {
         <button onClick={() => update("q", "")}>Search: {q.get("q")} ×</button>
       )}
       <Cards rows={rows.slice((page - 1) * 8, page * 8)} />
+      {!filter && !term && (
+        <>
+          <h2 className="mt-12">Collections</h2>
+          <Collections items={categories} />
+        </>
+      )}
       {pages > 1 && (
         <div className="row mt-6">
           <button
@@ -319,11 +485,16 @@ function Product() {
     <section className="wrap detail">
       <Meta title={p.name} desc={p.description} />
       <Helmet>
-        <meta property="og:title" content={p.name+" | AA Garments"}/>
-        <meta property="og:type" content="product"/>
-        <meta property="og:description" content={p.description || p.name}/>
-        <meta property="og:url" content={location.href.split("?")[0]}/>
-        {p.images[0] && <meta property="og:image" content={new URL(asset(p.images[0]),location.href).href}/>}
+        <meta property="og:title" content={p.name + " | AA Garments"} />
+        <meta property="og:type" content="product" />
+        <meta property="og:description" content={p.description || p.name} />
+        <meta property="og:url" content={location.href.split("?")[0]} />
+        {p.images[0] && (
+          <meta
+            property="og:image"
+            content={new URL(asset(p.images[0]), location.href).href}
+          />
+        )}
       </Helmet>
       <div>
         <Photo p={p} i={i} />
@@ -340,7 +511,10 @@ function Product() {
       </div>
       <div>
         <Link to="/shop">← Shop all</Link>
-        <h1>{p.name}</h1>
+        <div className="row">
+          <h1>{p.name}</h1>
+          <Favorite item={p} />
+        </div>
         <Price p={p} />
         <p className="my-5 whitespace-pre-line">{p.description}</p>
         {p.in_stock && p.sizes?.length ? (
@@ -388,7 +562,12 @@ function Product() {
             Ask on WhatsApp
           </a>
         ) : (
-          <small>WhatsApp support is not set up yet.</small>
+          <Link
+            className="underline"
+            to={"/inquiry?style=" + encodeURIComponent(p.slug)}
+          >
+            Ask about this style
+          </Link>
         )}
       </div>
     </section>
@@ -496,6 +675,7 @@ function Missing() {
 export {
   Context,
   Home,
+  Saved,
   Shop,
   Cart,
   Product,

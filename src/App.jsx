@@ -11,6 +11,7 @@ import { catalog, price, demo, whatsapp } from "./lib/catalog";
 import {
   Context,
   Home,
+  Saved,
   Shop,
   Cart,
   Product,
@@ -40,6 +41,32 @@ export default function App() {
     [busy, B] = useState(true),
     [panel, P] = useState(""),
     [notice, H] = useState("");
+  const [saved, setSaved] = useState(() => {
+    try {
+      const list = JSON.parse(localStorage.getItem(key + "-saved"));
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  });
+  function toggle(id) {
+    const list = saved.includes(id)
+      ? saved.filter((x) => x !== id)
+      : [...saved, id];
+    setSaved(list);
+    try {
+      localStorage.setItem(key + "-saved", JSON.stringify(list));
+    } catch {
+      H("Saved items will only last until you reload.");
+    }
+  }
+  useEffect(() => {
+    const close = (e) => {
+      if (e.key === "Escape") P("");
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, []);
   const loc = useLocation(),
     nav = useNavigate(),
     seq = useRef(0),
@@ -110,7 +137,12 @@ export default function App() {
         </button>
       </main>
     );
-  if (!data) return <main className="wrap">Loading AA Garments…</main>;
+  if (!data)
+    return (
+      <main role="status" className="brand grid place-items-center w-full">
+        <span>AA Garments</span>
+      </main>
+    );
   const { settings: s, categories, products } = data;
   const product = products.find(
     (p) => "/product/" + encodeURIComponent(p.slug) === loc.pathname,
@@ -126,62 +158,54 @@ export default function App() {
   );
   const navLinks = (
     <>
-      <Link to="/shop">Shop all ♡</Link>
-      {categories.slice(0, 3).map((c) => (
-        <Link key={c.id} to={shop(c)}>
-          {c.name}{" "}
-          <span aria-hidden="true">
-            {{ pjs: "🌙", lingerie: "🎀", "winter-nightwear": "❄️" }[c.slug] ||
-              "✧"}
-          </span>
-        </Link>
-      ))}
+      <Link to="/shop">Shop all</Link>
+      {["pjs", "lingerie", "bridal-sets", "winter-nightwear"].map((slug) => {
+        const c = categories.find((item) => item.slug === slug);
+        return (
+          c && (
+            <Link key={slug} to={shop(c)}>
+              {slug === "pjs" ? "Pyjamas" : c.name}
+            </Link>
+          )
+        );
+      })}
+      <Link to="/track">Track order</Link>
     </>
   );
   return (
-    <Context.Provider value={{ ...data, cart, save, refresh, busy }}>
+    <Context.Provider
+      value={{ ...data, cart, save, refresh, busy, saved, toggle }}
+    >
       <div className="strip">
-        {[0, 1, 2, 3].map((i) => (
-          <span key={i} aria-hidden={i !== 0}>
-            ♡ &nbsp; Cash on delivery across Pakistan &emsp; ✧ &nbsp; Explore
-            new arrivals &emsp; ♡ &nbsp; Sleepwear &amp; everyday essentials
-          </span>
-        ))}
+        <Icon name="stars" /> Women’s sleepwear &amp; intimates · Pakistan{" "}
+        <Icon name="stars" />
       </div>
       <header className="row">
         <button
           className="hamb"
           aria-label="Menu"
+          aria-expanded={panel === "menu"}
           onClick={() => P(panel === "menu" ? "" : "menu")}
         >
           <Icon name="menu" />
         </button>
         <Link className="brand" to="/">
+          <Icon name="moon" />
           AA Garments
-          <svg
-            viewBox="0 0 150 21"
-            fill="none"
-            stroke="currentColor"
-            aria-hidden="true"
-          >
-            <path opacity=".5" d="M0 7H54 M96 7H150" />
-            <path
-              strokeWidth="1.7"
-              d="M75 7C56 -9 56 16 75 7C94 -9 94 16 75 7M75 7Q73 13 66 19M75 7Q78 14 84 19"
-            />
-          </svg>
         </Link>
-        <nav>
-          {navLinks}
-          <Link to="/track">Track order</Link>
-        </nav>
+        <nav>{navLinks}</nav>
         <div className="flex">
           <button
             aria-label="Search"
+            aria-expanded={panel === "search"}
             onClick={() => P(panel === "search" ? "" : "search")}
           >
             <Icon name="search" />
           </button>
+          <Link className="bag" to="/saved" aria-label="Wishlist">
+            <Icon name="heart" />
+            {saved.length > 0 && <b>{saved.length}</b>}
+          </Link>
           <Link className="bag" to="/cart" aria-label="Cart">
             <Icon name="bag" />
             <b>{cart.reduce((s, x) => s + x.qty, 0)}</b>
@@ -190,13 +214,13 @@ export default function App() {
       </header>
       {panel === "menu" && (
         <div className="menu" onClick={() => P("")}>
-          {navLinks}
-          {helpLinks}
-          {categories.slice(3).map((c) => (
+          <Link to="/shop">Shop all</Link>
+          {categories.map((c) => (
             <Link key={c.id} to={shop(c)}>
               {c.name}
             </Link>
           ))}
+          {helpLinks}
         </div>
       )}
       {panel === "search" && (
@@ -227,6 +251,7 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/saved" element={<Saved />} />
           <Route path="/shop" element={<Shop />} />
           <Route
             path="/product/:slug"
@@ -243,58 +268,56 @@ export default function App() {
         </Routes>
       </main>
       <footer>
-        {helpLinks}
-        <div className="flex justify-center gap-6 flex-wrap">
-          <span>Cash on delivery</span>
-          <span>Easy support</span>
+        <div className="footgrid">
+          <div>
+            <Link className="brand" to="/">
+              <Icon name="moon" />
+              AA Garments
+            </Link>
+            <p>
+              Women’s sleepwear, bridal sets and everyday essentials in
+              Pakistan.
+            </p>
+          </div>
+          <div>
+            <strong>Collections</strong>
+            {categories.slice(0, 4).map((c) => (
+              <Link key={c.id} to={shop(c)}>
+                {c.name}
+              </Link>
+            ))}
+          </div>
+          <div>
+            <strong>Customer care</strong>
+            {helpLinks}
+          </div>
+          <div>
+            <strong>My shopping</strong>
+            <Link to="/saved">Wishlist</Link>
+            <Link to="/cart">Shopping bag</Link>
+            {Object.entries({
+              Instagram: s.instagram_url,
+              TikTok: s.tiktok_url,
+              Email: s.email ? "mailto:" + s.email : "",
+              WhatsApp: wa,
+            }).map(([name, url]) =>
+              /^(https?:\/\/|mailto:)/i.test(url) ? (
+                <a className="underline" key={name} href={url}>
+                  {name}
+                </a>
+              ) : null,
+            )}
+          </div>
         </div>
-        <Link className="brand block my-6" to="/">
-          AA Garments
-        </Link>
-        {Object.entries({
-          Instagram: s.instagram_url,
-          TikTok: s.tiktok_url,
-          Email: s.email ? "mailto:" + s.email : "",
-          WhatsApp: wa,
-        }).map(([name, url]) =>
-          /^(https?:\/\/|mailto:)/i.test(url) ? (
-            <a className="mx-3 underline" key={name} href={url}>
-              {name}
-            </a>
-          ) : null,
-        )}
+        <div className="row legal">
+          © {new Date().getFullYear()} AA Garments <span>Pakistan · PKR</span>
+        </div>
         {demo && <p>Demo collection · No real orders</p>}
       </footer>
-      {wa ? (
+      {wa && (
         <a className="wa" href={wa} aria-label="WhatsApp">
           <Icon name="chat" />
         </a>
-      ) : (
-        <>
-          {panel === "support" && (
-            <aside className="support" role="status">
-              <strong>WhatsApp support</strong>
-              <p>
-                WhatsApp is for questions only. Orders are placed on this
-                website.
-              </p>
-              <p>
-                Chat is unavailable until the shop adds its WhatsApp number.
-              </p>
-              <button className="underline" onClick={() => P("")}>
-                Close
-              </button>
-            </aside>
-          )}
-          <button
-            className="wa"
-            aria-label="WhatsApp"
-            aria-expanded={panel === "support"}
-            onClick={() => P(panel === "support" ? "" : "support")}
-          >
-            <Icon name="chat" />
-          </button>
-        </>
       )}
     </Context.Provider>
   );
