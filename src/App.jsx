@@ -300,7 +300,7 @@ export default function App() {
       >
         Collections <Icon name="down" />
       </button>
-      <Link to="/shop">Shop all</Link>
+      <Link to="/shop">{data.preview ? "All styles" : "Shop all"}</Link>
       <Link to="/about">Our story</Link>
     </>
   );
@@ -320,8 +320,7 @@ export default function App() {
         Skip to main content
       </a>
       <div className="strip" role="region" aria-label="Store information">
-        <Icon name="stars" /> Sleepwear &amp; intimates for women in Pakistan{" "}
-        <Icon name="stars" />
+        <Icon name="moon" /> Women’s sleepwear &amp; intimates · Pakistan
       </div>
       <header className="masthead">
         <button

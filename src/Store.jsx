@@ -14,6 +14,8 @@ const path = (p) => "/product/" + encodeURIComponent(p.slug);
 const asset = (s) =>
   location.protocol === "file:" ? "public/" + s : demo ? "/" + s : s;
 const icons = {
+  expand: "M3 3h18v18H3Z",
+  diagonal: "M5 19 19 5M5 5h14v14",
   home: "M3 10 12 2l9 8v11h-6v-7H9v7H3Z",
   grid: "M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z",
   down: "M5 9l7 7 7-7",
@@ -78,7 +80,7 @@ function Price({ p }) {
   if (p.preview)
     return (
       <span className="previewAction">
-        View style <Icon name="arrow" />
+        Style preview <Icon name="diagonal" />
       </span>
     );
   return (
@@ -110,14 +112,10 @@ function Cards({ rows }) {
           <Link to={path(p)}>
             <div className="relative overflow-hidden">
               <Photo p={p} />
-              {p.preview ? (
-                <small className="badge">Style preview</small>
-              ) : (
-                (!p.in_stock || p.sale_price != null) && (
-                  <small className="badge">
-                    {p.in_stock ? "Sale" : "Sold out"}
-                  </small>
-                )
+              {!p.preview && (!p.in_stock || p.sale_price != null) && (
+                <small className="badge">
+                  {p.in_stock ? "Sale" : "Sold out"}
+                </small>
               )}
             </div>
             <div className="caption">
@@ -252,20 +250,22 @@ function Saved() {
 const edits = [
   {
     label: "The sleepwear edit",
-    title: "The art of",
-    accent: "unwinding.",
-    copy: "Satin pyjamas and delicate intimates for slow mornings and quiet nights.",
-    image: "rose.jpg",
-    alt: "Rose satin pyjamas with ivory piping",
+    title: "Slow mornings,",
+    accent: "softer nights.",
+    copy: "Discover satin sleepwear, delicate intimates and relaxed layers for home.",
+    image: "sage.jpg",
+    alt: "Sage green satin pyjamas with ivory piping in soft window light",
+    look: "sage-satin-pyjamas",
   },
   {
     slug: "pjs",
     label: "The pyjama edit",
-    title: "Midnight",
-    accent: "in satin.",
+    title: "A moment",
+    accent: "in rose.",
     copy: "Explore matching pyjama sets with contrast piping and relaxed silhouettes.",
-    image: "7.jpg",
-    alt: "Navy satin pyjamas with contrast piping",
+    image: "rose.jpg",
+    look: "rose-satin-pj-set",
+    alt: "Rose satin pyjamas with ivory piping",
     action: "Explore pyjamas",
   },
   {
@@ -275,6 +275,7 @@ const edits = [
     accent: "of lace.",
     copy: "Discover lace details and soft satin in our lingerie collection.",
     image: "8.jpg",
+    look: "ruby-lace-slip",
     alt: "Deep red satin slip with lace trim",
     action: "Explore lingerie",
   },
@@ -288,9 +289,14 @@ function Feature() {
   const slide = slides[active] || slides[0];
   const category = categories.find((c) => c.slug === slide.slug);
   const touch = useRef(null);
+  const look = products.find(
+    (p) =>
+      (p.preview || demo) &&
+      p.slug === (p.preview ? "preview-" : "") + slide.look,
+  );
   return (
     <section
-      className={"campaign " + (slide.slug || "")}
+      className={"campaign " + (slide.slug || "sage")}
       aria-label="Featured collections"
       aria-roledescription="carousel"
       onTouchStart={(e) => {
@@ -351,11 +357,18 @@ function Feature() {
                   onClick={() => choose(i)}
                   title={item.label}
                 >
-                  <img src={assetHero.replace("rose.jpg", item.image)} alt="" />
+                  <span className="progressLine" />
                 </button>
               ))}
               <span>0{slides.length}</span>
             </div>
+            {look && (
+              <Link to={path(look)} className="lookLink">
+                <Photo p={look} />
+                <span>View the look</span>
+                <Icon name="diagonal" />
+              </Link>
+            )}
             <div className="slideArrows">
               {[-1, 1].map((step) => (
                 <button
@@ -434,6 +447,52 @@ function DepartmentLinks({ active, onChange }) {
     </div>
   );
 }
+function CollectionEdit() {
+  const { categories, products } = useShop();
+  const groups = Object.keys(departments)
+    .map((name, index) => ({
+      name,
+      index,
+      rows: products.filter((p) => inGroup(categories, name, p)),
+    }))
+    .filter((g) => g.rows.length);
+  if (groups.length < 2)
+    return (
+      <section className="wrap">
+        <Collections items={categories} rail />
+      </section>
+    );
+  return (
+    <section className="wrap edits">
+      <div className="row">
+        <h2>
+          Shop by <em>collection</em>
+        </h2>
+        <Link to="/shop">
+          View all <Icon name="arrow" />
+        </Link>
+      </div>
+      <div className="editGrid">
+        {groups.map(({ name, index, rows }) => (
+          <Link key={name} to={"/shop?department=" + encodeURIComponent(name)}>
+            <img
+              alt=""
+              loading="lazy"
+              src={assetHero.replace("rose.jpg", "edit-" + index + ".jpg")}
+            />
+            <div>
+              <span>{name}</span>
+              <Icon name="diagonal" />
+            </div>
+            <small>
+              {rows.length} {rows.length === 1 ? "style" : "styles"}
+            </small>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
 function Highlights() {
   const { products, categories, preview } = useShop();
   const [active, choose] = useState("");
@@ -480,11 +539,7 @@ function Home() {
         desc="Explore AA Garments Pakistan for satin pyjamas, lingerie, bridal sets and everyday essentials."
       />
       <Feature />
-      {categories.length > 0 && (
-        <section className="wrap">
-          <Collections items={categories} rail />
-        </section>
-      )}
+      {categories.length > 0 && <CollectionEdit />}
       {products.length > 0 && <Highlights />}
       <section className="storyBand">
         <div className="storyPhotos">
@@ -554,6 +609,7 @@ export function matchesCategory(c, term) {
 function Shop() {
   const { products, categories, preview } = useShop();
   const [q, set] = useSearchParams();
+  const [large, setLarge] = useState(false);
   const update = (key, value) => {
     const n = new URLSearchParams(q);
     n.delete("page");
@@ -662,71 +718,99 @@ function Shop() {
     pages = Math.ceil(rows.length / limit),
     page = Math.max(1, Math.min(pages, parseInt(q.get("page")) || 1));
   return (
-    <section className="wrap">
-      <Meta title={cat?.name || "Shop all"} />
-      <div className="row">
-        <h1>{cat?.name || (preview ? "Style preview" : "Shop all")}</h1>
-        {cat && <Favorite item={cat} category />}
-      </div>
-      {preview && (
-        <p className="previewNote">
-          Sample designs for inspiration. Send an inquiry for sizes, prices and
-          availability.
-        </p>
-      )}
-      <DepartmentLinks
-        active={cat ? null : department}
-        onChange={(value) => update("department", value)}
-      />
-      <div className={"row filters" + (preview ? " previewFilters" : "")}>
-        <select
-          aria-label="Category"
-          value={filter || ""}
-          onChange={(e) => update("category", e.target.value)}
-        >
-          <option value="">All categories</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.slug}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        {!preview && (
-          <>
-            <select
-              aria-label="Size"
-              value={size || ""}
-              onChange={(e) => update("size", e.target.value)}
-            >
-              <option value="">All sizes</option>
-              {sizes.map((value) => (
-                <option key={value}>{value}</option>
+    <section className={"wrap catalogue" + (large ? " largeCards" : "")}>
+      <Meta title={cat?.name || department || "Shop all"} />
+      <div className="catalogueHead">
+        <div className="row">
+          <h1>
+            {cat?.name ||
+              department ||
+              (preview ? (
+                <>
+                  Style <em>preview</em>
+                </>
+              ) : (
+                "Shop all"
               ))}
-            </select>
-            <label className="availability">
-              <input
-                type="checkbox"
-                checked={available}
-                onChange={(e) => update("stock", e.target.checked ? "yes" : "")}
-              />{" "}
-              In stock
-            </label>
-          </>
+          </h1>
+          {cat && <Favorite item={cat} category />}
+        </div>
+        {preview && (
+          <p className="previewNote">
+            Sample designs only. Inquire about sizing, prices and availability.
+          </p>
         )}
-        <span className="resultCount" aria-live="polite">
-          {rows.length} {rows.length === 1 ? "style" : "styles"}
-        </span>
-        {!preview && (
+      </div>
+      <div className="catalogueTools">
+        <DepartmentLinks
+          active={cat ? null : department}
+          onChange={(value) => update("department", value)}
+        />
+        <div className={"row filters" + (preview ? " previewFilters" : "")}>
           <select
-            aria-label="Sort"
-            value={sort || ""}
-            onChange={(e) => update("sort", e.target.value)}
+            aria-label="Category"
+            value={filter || ""}
+            onChange={(e) => update("category", e.target.value)}
           >
-            <option value="">Newest</option>
-            <option value="low">Price: low to high</option>
-            <option value="high">Price: high to low</option>
+            <option value="">All categories</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.slug}>
+                {c.name}
+              </option>
+            ))}
           </select>
-        )}
+          {!preview && (
+            <>
+              <select
+                aria-label="Size"
+                value={size || ""}
+                onChange={(e) => update("size", e.target.value)}
+              >
+                <option value="">All sizes</option>
+                {sizes.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+              <label className="availability">
+                <input
+                  type="checkbox"
+                  checked={available}
+                  onChange={(e) =>
+                    update("stock", e.target.checked ? "yes" : "")
+                  }
+                />{" "}
+                In stock
+              </label>
+            </>
+          )}
+          <span className="resultCount" aria-live="polite">
+            {rows.length} {rows.length === 1 ? "style" : "styles"}
+          </span>
+          {!preview && (
+            <select
+              aria-label="Sort"
+              value={sort || ""}
+              onChange={(e) => update("sort", e.target.value)}
+            >
+              <option value="">Newest</option>
+              <option value="low">Price: low to high</option>
+              <option value="high">Price: high to low</option>
+            </select>
+          )}
+        </div>
+        <div className="density" role="group" aria-label="Photo size">
+          {["grid", "expand"].map((icon, i) => (
+            <button
+              key={icon}
+              title={i ? "Large photos" : "Compact grid"}
+              aria-label={i ? "Large photos" : "Compact grid"}
+              aria-pressed={large === Boolean(i)}
+              onClick={() => setLarge(Boolean(i))}
+            >
+              <Icon name={icon} />
+            </button>
+          ))}
+        </div>
       </div>
       {q.get("q") && (
         <button onClick={() => update("q", "")}>Search: {q.get("q")} ×</button>
@@ -738,7 +822,7 @@ function Shop() {
       )}
       <Cards rows={rows.slice((page - 1) * limit, page * limit)} />
       {pages > 1 && (
-        <div className="row mt-6">
+        <div className="row mt-6 pageSteps">
           <button
             disabled={page === 1}
             onClick={() => update("page", page - 1)}

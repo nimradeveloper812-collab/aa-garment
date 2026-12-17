@@ -7,8 +7,8 @@
   --font-sans: "DM Sans Variable", Arial, sans-serif;
 }
 :root {
-  --wine: #522032;
-  --soft: #faf0ed;
+  --wine: #293a30;
+  --soft: #eef0e8;
   color: #362429;
   background: #fffcf9;
 }
@@ -157,7 +157,7 @@ h1 {
   min-height: 50px;
 }
 .btn:hover {
-  background: #421225;
+  background: #15271b;
   color: white;
 }
 .outlineBtn {
@@ -349,7 +349,7 @@ footer {
   stroke-width: 1.15;
 }
 header {
-  color: #44212c;
+  color: #2c352e;
 }
 nav {
   font-size: clamp(14px, 1.05vw, 18px);
@@ -767,12 +767,12 @@ body:has(.browse[open]) {
 
 /* Storefront */
 :root {
-  --paper: #fffdf9;
+  --paper: #fdfbf6;
   background: var(--paper);
 }
 body:has(.masthead) {
   font-family: var(--font-sans);
-  color: #302529;
+  color: #272d27;
 }
 .masthead ~ main :is(h1, h2, h3),
 .browse h2,
@@ -783,7 +783,7 @@ body:has(.masthead) {
   letter-spacing: -0.035em;
 }
 .strip {
-  background: #4e1e2b;
+  background: #283a30;
   color: #ffefe7;
   height: 33px;
   letter-spacing: 0.075em;
@@ -795,7 +795,7 @@ body:has(.masthead) {
   height: 84px;
   padding-inline: 4.6%;
   background: var(--paper);
-  color: #392329;
+  color: #262f25;
 }
 .masthead nav {
   grid-column: 1;
@@ -840,7 +840,7 @@ body:has(.masthead) {
 }
 .tools a:hover,
 .browseLink:hover {
-  color: #a1435e;
+  color: #546746;
 }
 .campaign {
   position: relative;
@@ -889,7 +889,7 @@ body:has(.masthead) {
   padding: 4.3vw 7.1% max(100px, 7.5vw);
 }
 .campaign .label {
-  color: #f9e5d6;
+  color: #f5ecd5;
   font-weight: 500;
   letter-spacing: 0.23em;
   font-size: 11px;
@@ -902,13 +902,13 @@ body:has(.masthead) {
   background: currentColor;
 }
 .campaign h1 {
-  font-size: clamp(82px, 7.5vw, 168px);
+  font-size: clamp(68px, 6.6vw, 156px);
   color: inherit;
   line-height: 0.87;
   margin: 1.45vw 0 1.7vw;
 }
 .campaign em {
-  color: #f9d7c4;
+  color: #f5e4bc;
 }
 .campaign p {
   font-size: clamp(15px, 1.15vw, 24px);
@@ -925,12 +925,12 @@ body:has(.masthead) {
 }
 .campaign .btn {
   background: var(--paper);
-  color: #47202a;
+  color: #29382b;
   gap: 28px;
   min-height: 52px;
 }
 .campaign .btn:hover {
-  background: #f9d7c4;
+  background: #f5e4bc;
   color: #391320;
 }
 .pager,
@@ -947,33 +947,26 @@ body:has(.masthead) {
   justify-content: space-between;
 }
 .segments {
-  gap: 10px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
 }
-.segments span {
-  display: none;
+.segments > span:first-child {
+  margin-right: 14px;
+}
+.segments > span:last-child {
+  margin-left: 14px;
 }
 .segments button {
-  width: 60px;
-  height: 46px;
-  border-radius: 5px;
-  overflow: hidden;
-  border: 1px solid #fff9;
+  min-width: 44px;
 }
-.segments img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 32%;
+.segments .progressLine {
+  display: block;
+  height: 2px;
+  background: #ffffff66;
 }
-.segments button[aria-pressed="true"] {
-  outline: 2px solid white;
-  outline-offset: 3px;
-}
-.segments button:not([aria-pressed="true"]) img {
-  opacity: 0.78;
-}
-.segments button:hover img {
-  opacity: 1;
+.segments [aria-pressed="true"] .progressLine {
+  background: white;
 }
 .slideArrows {
   gap: 10px;
@@ -1005,7 +998,7 @@ body:has(.masthead) {
 }
 .railTitle em,
 .storyWords em {
-  color: #95576a;
+  color: #697352;
 }
 .allLink {
   border-bottom: 1px solid currentColor;
@@ -1056,7 +1049,7 @@ body:has(.masthead) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
-  background: #f6ede6;
+  background: #efede4;
   padding: 5% 8%;
   gap: 9%;
 }
@@ -1091,7 +1084,7 @@ body:has(.masthead) {
   letter-spacing: 0;
 }
 footer {
-  background: #351b25;
+  background: #202e26;
   color: #f8eae0;
 }
 footer .brand,
@@ -1193,7 +1186,7 @@ body:has(.viewer[open]) {
     max-width: 36vw;
   }
   .campaign h1 {
-    font-size: 8.7vw;
+    font-size: 8.2vw;
   }
   .campaign .label {
     font-size: 10px;
@@ -1274,7 +1267,7 @@ body:has(.viewer[open]) {
     );
   }
   .campaign h1 {
-    font-size: clamp(62px, 16.5vw, 88px);
+    font-size: clamp(48px, 14.5vw, 86px);
     margin: 14px 0;
     line-height: 0.9;
   }
@@ -1293,8 +1286,7 @@ body:has(.viewer[open]) {
     right: 6%;
   }
   .segments button {
-    width: 44px;
-    height: 44px;
+    min-width: 30px;
   }
 
   .railTitle {
@@ -1459,7 +1451,7 @@ footer .footlinks a {
   font-size: 17px;
 }
 .panelBody a:hover {
-  background: #f9efea;
+  background: #f1f1eb;
 }
 .panelBody .label {
   margin: 20px 0 8px;
@@ -1474,12 +1466,12 @@ footer .footlinks a {
   font-size: clamp(34px, 3.3vw, 56px);
 }
 .moreCollections em {
-  color: #95576a;
+  color: #697352;
 }
 .styleName {
   font: 500 clamp(21px, 1.75vw, 32px)/1.15 var(--font-serif);
   margin: 14px 0 7px;
-  color: #4e192b;
+  color: #2c352e;
 }
 .caption {
   text-align: left;
@@ -1532,11 +1524,11 @@ footer .footlinks a {
   text-shadow: 0 1px 5px #361923;
 }
 .campaign .slideArrows button {
-  background: #2e1223a6;
+  background: #20271955;
   border-color: #fff;
 }
 .campaign .slideArrows button:hover {
-  background: #321926;
+  background: #273727;
 }
 .campaign p {
   font-size: clamp(16px, 1.18vw, 23px);
@@ -1567,7 +1559,7 @@ footer .footlinks a {
     justify-content: space-evenly;
     gap: 0;
     padding: 4px 3px max(4px, env(safe-area-inset-bottom));
-    background: #fffdf9;
+    background: #fdfbf6;
     border-top: 1px solid #e4d7d1;
     box-shadow: 0 -3px 22px #4523350d;
   }
@@ -1582,7 +1574,7 @@ footer .footlinks a {
     min-height: 54px;
     font-size: 12px;
     font-weight: 500;
-    color: #503d40;
+    color: #41493f;
     padding: 4px 0;
     border-radius: 7px;
   }
@@ -1591,8 +1583,8 @@ footer .footlinks a {
     height: 22px;
   }
   .quickNav a[aria-current] {
-    color: #681d34;
-    background: #f8e9e6;
+    color: #273e2d;
+    background: #e9ede3;
     font-weight: 700;
   }
   .quickNav b {
@@ -1601,7 +1593,7 @@ footer .footlinks a {
     left: 54%;
     font-size: 11px;
     padding: 1px 5px;
-    background: #5c2232;
+    background: #30412e;
     border-radius: 14px;
     color: white;
   }
@@ -1724,7 +1716,7 @@ footer .footlinks a {
   font-size: clamp(38px, 3.65vw, 72px);
 }
 .highlights em {
-  color: #925367;
+  color: #626c4f;
 }
 .highlights > .btn {
   display: flex;
@@ -1733,29 +1725,38 @@ footer .footlinks a {
 }
 .departments {
   display: flex;
-  gap: 8px;
+  align-items: center;
   flex-wrap: wrap;
-  margin: 24px 0;
+  gap: 4px 26px;
+  margin: 20px 0;
 }
 .departments button {
-  border: 1px solid #c6ada6;
-  padding: 8px 18px;
-  border-radius: 40px;
   font-size: 14px;
   font-weight: 500;
-  color: var(--wine);
-  background: #fffdf9;
+  color: #5b6057;
+  position: relative;
 }
-.departments button:hover {
-  background: #f6e9e5;
+.departments button::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  height: 2px;
+  background: currentColor;
+  left: 0;
+  right: 0;
+  transform: scaleX(0);
+  transition: transform 0.2s;
+}
+.departments button:hover::after,
+.departments button[aria-pressed="true"]::after {
+  transform: scaleX(1);
 }
 .departments button[aria-pressed="true"] {
-  background: var(--wine);
-  color: white;
-  border-color: var(--wine);
+  color: var(--wine);
+  font-weight: 650;
 }
 .previewNote {
-  color: #694c50;
+  color: #525c50;
   max-width: 62ch;
   margin-top: 12px;
   line-height: 1.6;
@@ -1774,7 +1775,7 @@ footer .footlinks a {
   font-size: 12px;
   font-weight: 550;
   line-height: 1.5;
-  background: #fffdf9f5;
+  background: #fdfbf6f5;
 }
 .previewFilters {
   padding-block: 14px;
@@ -1782,7 +1783,7 @@ footer .footlinks a {
 }
 .previewFilters .resultCount {
   margin-left: auto;
-  color: #68434a;
+  color: #495046;
 }
 .cards article:has(.previewAction) .photo {
   border-radius: 6px;
@@ -1793,12 +1794,12 @@ footer .footlinks a {
 }
 @media (max-width: 680px) {
   .departments {
-    gap: 6px;
-    margin: 18px 0;
+    gap: 0 16px;
+    margin: 12px 0;
   }
   .departments button {
     font-size: 13px;
-    padding: 7px 12px;
+    padding: 7px 0;
   }
   .cards .badge {
     top: 6px;
@@ -1827,5 +1828,391 @@ footer .footlinks a {
   .cards article:has(.previewAction) .badge {
     top: auto;
     bottom: 6px;
+  }
+}
+.campaign.sage {
+  background: #25271c;
+}
+.campaign.sage > img {
+  width: 100%;
+  height: 100%;
+  mask-image: none;
+  object-position: 61% 32%;
+}
+.campaign.sage:before {
+  background:
+    linear-gradient(90deg, #121b10a1, transparent 60%),
+    linear-gradient(0deg, #0e190c4d, transparent 36%);
+}
+.campaign h1 {
+  line-height: 0.96;
+}
+.campaign .label {
+  letter-spacing: 0.25em;
+  font-size: 12px;
+}
+.campaignCopy .label {
+  text-shadow: none;
+}
+.campaign .btn {
+  gap: 36px;
+}
+.campaign .slideArrows button {
+  border-color: #fff9;
+}
+.lookLink {
+  position: absolute;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid #ffffff70;
+  background: #2127199e;
+  backdrop-filter: blur(14px);
+  padding: 7px 16px 7px 7px;
+  border-radius: 4px;
+  font-size: 14px;
+  color: white;
+}
+.lookLink:hover {
+  background: #18271bd9;
+}
+.lookLink img {
+  width: 46px;
+  height: 46px;
+  border-radius: 2px;
+}
+.lookLink svg {
+  width: 17px;
+}
+.pager {
+  justify-content: start;
+  gap: 25px;
+  bottom: 2.3vw;
+}
+.slideArrows {
+  order: -1;
+}
+.edits > .row {
+  margin-bottom: 25px;
+}
+.edits h2 {
+  font-size: clamp(40px, 3.6vw, 76px);
+  margin: 0;
+}
+.edits em,
+.catalogueHead em {
+  color: #627054;
+}
+.edits > .row a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  min-height: 44px;
+}
+.edits > .row svg {
+  width: 19px;
+}
+.editGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(21%, 1fr));
+  gap: 1.4vw;
+}
+.editGrid a {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 0.91;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 7%;
+  color: white;
+  border-radius: 4px;
+}
+.editGrid a:before,
+.editGrid img {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  transition: transform 0.55s;
+}
+.editGrid a:before {
+  z-index: -1;
+  background: linear-gradient(transparent 40%, #130f09d6);
+}
+.editGrid a:hover img {
+  transform: scale(1.05);
+}
+.editGrid a div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 500 clamp(23px, 2.2vw, 46px)/1.1 var(--font-serif);
+  letter-spacing: -0.03em;
+}
+.editGrid a svg {
+  width: 20px;
+  flex: none;
+}
+.editGrid small {
+  margin-top: 7px;
+  color: #fff4de;
+  font-size: 13px;
+}
+.catalogue {
+  margin-top: clamp(32px, 3.3vw, 66px);
+}
+.catalogueHead {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  justify-content: space-between;
+}
+.catalogueHead h1 {
+  margin: 0;
+  font-size: clamp(42px, 4.5vw, 82px);
+}
+.catalogueHead .previewNote {
+  max-width: 34ch;
+  font-size: 14px;
+  margin: 0;
+}
+.catalogueTools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 24px 0 28px;
+  padding: 10px 0;
+  border-block: 1px solid #dadbd0;
+}
+.catalogueTools .departments {
+  margin: 0 auto 0 0;
+}
+.catalogueTools .filters {
+  padding: 0;
+  margin: 0;
+  border: none;
+  gap: 16px;
+}
+.catalogueTools select {
+  font-size: 14px;
+  padding: 8px 12px;
+  border-radius: 3px;
+  background: transparent;
+}
+.density {
+  display: flex;
+}
+.density button {
+  color: #656d60;
+}
+.density button[aria-pressed="true"] {
+  color: #203525;
+  background: #e4e9dd;
+  border-radius: 3px;
+}
+.density svg {
+  width: 19px;
+}
+.largeCards .cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.caption .previewAction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #5f6657;
+}
+.caption .styleName {
+  margin-bottom: 5px;
+}
+.cards article:has(.previewAction) .photo {
+  border-radius: 3px;
+}
+.cards article a:hover .photo {
+  transform: scale(1.045);
+}
+.pageSteps {
+  padding-top: 24px;
+  border-top: 1px solid #dddcd2;
+}
+.pageSteps button {
+  font-weight: 550;
+}
+@media (max-width: 1050px) {
+  .campaign.sage > img {
+    object-position: 60% top;
+  }
+  .campaign.sage:before {
+    background: linear-gradient(90deg, #141809ac, transparent 72%);
+  }
+  .catalogueTools .departments {
+    width: 100%;
+  }
+  .density {
+    margin-left: auto;
+  }
+}
+@media (max-width: 850px) {
+  .editGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .editGrid a {
+    aspect-ratio: 1.15;
+  }
+  .editGrid a div {
+    font-size: 28px;
+  }
+}
+@media (max-width: 680px) {
+  .campaign.sage > img {
+    object-position: 73% top;
+    height: 85%;
+    mask-image: linear-gradient(black 63%, transparent);
+  }
+  .campaign.sage:before {
+    background: linear-gradient(
+      0deg,
+      #171d11ae 0%,
+      #151708b0 40%,
+      transparent 75%
+    );
+  }
+  .campaign .label {
+    font-size: 10px;
+  }
+  .campaign h1 {
+    line-height: 0.93;
+  }
+  .pager {
+    bottom: 13px;
+    gap: 14px;
+  }
+  .segments > span:first-child {
+    margin-right: 8px;
+  }
+  .segments > span:last-child {
+    margin-left: 8px;
+  }
+  .lookLink {
+    padding: 3px;
+    border-radius: 50%;
+    gap: 0;
+  }
+  .lookLink span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .lookLink img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+  }
+  .lookLink svg {
+    position: absolute;
+    right: -4px;
+    top: -3px;
+    background: #233524;
+    border-radius: 50%;
+    height: 17px;
+    padding: 3px;
+  }
+  .slideArrows {
+    gap: 6px;
+  }
+  .edits h2 {
+    font-size: clamp(26px, 7.6vw, 42px);
+  }
+  .edits > .row {
+    margin-bottom: 14px;
+  }
+  .edits > .row a {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .editGrid {
+    gap: 10px;
+  }
+  .editGrid a {
+    aspect-ratio: 0.8;
+    padding: 10px;
+  }
+  .editGrid a div {
+    font-size: clamp(21px, 5.6vw, 28px);
+  }
+  .editGrid a svg {
+    width: 15px;
+  }
+  .editGrid small {
+    margin-top: 4px;
+    font-size: 12px;
+  }
+  .catalogueHead {
+    display: block;
+  }
+  .catalogueHead .previewNote {
+    margin-top: 8px;
+    max-width: none;
+  }
+  .catalogueTools {
+    gap: 6px 8px;
+    margin: 14px 0 20px;
+    padding-top: 2px;
+  }
+  .catalogueTools .filters {
+    flex: 1;
+    gap: 8px;
+  }
+  .catalogueTools .filters select {
+    font-size: 16px;
+    width: calc(50% - 4px);
+  }
+  .catalogueTools .previewFilters select {
+    width: 58%;
+    padding: 6px;
+  }
+  .catalogueTools .filters:not(.previewFilters) {
+    flex-basis: 100%;
+  }
+  .catalogueTools .previewFilters .resultCount {
+    font-size: 13px;
+  }
+  .largeCards .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catalogueTools .filters .availability {
+    width: calc(50% - 4px);
+  }
+  .catalogueTools .departments {
+    gap: 0 14px;
+  }
+  .catalogueTools .departments button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 365px) {
+  .segments > span {
+    display: none;
+  }
+  .editGrid a div svg {
+    display: none;
+  }
+  .catalogueTools .previewFilters select {
+    width: 100%;
+  }
+  .catalogueTools .previewFilters .resultCount {
+    margin-left: 0;
   }
 }
