@@ -19,11 +19,11 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^5.2.0",
-    "rollup": "npm:@rollup/wasm-node@4.71.0",
+    "rollup": "npm:@rollup/wasm-node@4.59.0",
     "tailwindcss": "^4.3.5",
     "vite": "^7.3.8"
   },
   "overrides": {
-    "rollup": "npm:@rollup/wasm-node@4.71.0"
+    "rollup": "npm:@rollup/wasm-node@4.59.0"
   }
 }
