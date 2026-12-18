@@ -1,3 +1,4 @@
+import { quote } from "./lib/orders";
 import { dimensions, palette, variant, unique } from "./lib/variants";
 import { useEffect, useRef, useState, useContext, createContext } from "react";
 import { Helmet } from "react-helmet-async";
@@ -329,6 +330,108 @@ const edits = [
     action: "Explore lingerie",
   },
 ];
+function ShoppingGuide() {
+  const [ur, setUr] = useState(false);
+  const steps = ur
+    ? [
+        [
+          "پسند کا لباس چنیں",
+          "شاپ میں فلٹرز کی مدد سے رنگ اور سائز تلاش کریں۔ تفصیل دیکھنے کے لیے تصویر پر ٹیپ کریں۔",
+        ],
+        [
+          "سائز اور رنگ منتخب کریں",
+          "مثلاً 34C میں 34 بینڈ سائز ہے اور C کپ سائز۔ رنگ اور تعداد چن کر Add to cart دبائیں۔",
+        ],
+        [
+          "آرڈر کی تصدیق کریں",
+          "کارٹ میں کل رقم اور ڈیلیوری چارجز دیکھیں۔ چیک آؤٹ پر پتہ اور ادائیگی کا طریقہ منتخب کریں۔ آرڈر نمبر محفوظ رکھیں۔",
+        ],
+      ]
+    : [
+        [
+          "Find a style",
+          "Filter by size or colour in the shop. Tap a photo for details or use the bag icon for Quick shop.",
+        ],
+        [
+          "Choose your fit",
+          "Pick your size, colour and quantity. For a 34C bra, select band 34 and cup C. Then choose Add to cart.",
+        ],
+        [
+          "Review your order",
+          "Check the total with delivery in your cart. At checkout, enter your address and choose a payment method. Save your order number for tracking.",
+        ],
+      ];
+  return (
+    <section
+      className="wrap buyingGuide"
+      id="buying-guide"
+      aria-labelledby="guideTitle"
+    >
+      <div className="guideHeader">
+        <h2 id="guideTitle" tabIndex={-1} lang={ur ? "ur" : "en"}>
+          {ur ? (
+            "خریداری کا طریقہ"
+          ) : (
+            <>
+              How to <em>shop</em>
+            </>
+          )}
+        </h2>
+        <div role="group" aria-label="Shopping guide language">
+          {["English", "اردو"].map((language, i) => (
+            <button
+              key={language}
+              lang={i ? "ur" : "en"}
+              aria-pressed={ur === !!i}
+              onClick={() => setUr(!!i)}
+            >
+              {language}
+            </button>
+          ))}
+        </div>
+      </div>
+      <ol dir={ur ? "rtl" : "ltr"} lang={ur ? "ur" : "en"}>
+        {steps.map(([title, copy], i) => (
+          <li key={title}>
+            <Icon name={["search", "heart", "bag"][i]} />
+            <h3>
+              {i + 1}. {title}
+            </h3>
+            <p>{copy}</p>
+          </li>
+        ))}
+      </ol>
+      <div
+        className="guideLinks"
+        lang={ur ? "ur" : "en"}
+        dir={ur ? "rtl" : "ltr"}
+      >
+        <Link to="/shop">
+          {ur ? "خریداری شروع کریں" : "Shop all styles"} <Icon name="arrow" />
+        </Link>
+        <Link to="/inquiry">
+          {ur ? "سائز کے بارے میں پوچھیں" : "Ask about sizing"}
+        </Link>
+      </div>
+    </section>
+  );
+}
+export function OrderSteps({ step }) {
+  return (
+    <ol className="orderSteps" aria-label="Order progress">
+      {["Cart", "Checkout", "Confirmation"].map((label, i) => (
+        <li
+          key={label}
+          aria-current={step === i ? "step" : undefined}
+          className={i <= step ? "reached" : ""}
+        >
+          <span>{i < step ? "✓" : i + 1}</span>
+          {i === 0 && step === 1 ? <Link to="/cart">{label}</Link> : label}
+        </li>
+      ))}
+    </ol>
+  );
+}
 function Feature() {
   const { categories, products } = useShop();
   const [active, choose] = useState(0);
@@ -378,13 +481,28 @@ function Feature() {
             <em>{slide.accent}</em>
           </h1>
           <p>{slide.copy}</p>
-          <Link className="btn" to={category ? shop(category) : "/shop"}>
-            {slide.action ||
-              (products.length
-                ? "Shop all styles"
-                : "Explore collections")}{" "}
-            <Icon name="arrow" />
-          </Link>
+          <div className="heroLinks">
+            <Link className="btn" to={category ? shop(category) : "/shop"}>
+              {slide.action ||
+                (products.length
+                  ? "Shop all styles"
+                  : "Explore collections")}{" "}
+              <Icon name="arrow" />
+            </Link>
+            <button
+              className="guideJump"
+              onClick={() => {
+                document
+                  .getElementById("guideTitle")
+                  ?.focus({ preventScroll: true });
+                document
+                  .getElementById("buying-guide")
+                  ?.scrollIntoView({ block: "center" });
+              }}
+            >
+              How to shop
+            </button>
+          </div>
         </div>
         {slides.length > 1 && (
           <div className="pager">
@@ -436,18 +554,36 @@ function Feature() {
     </section>
   );
 }
-function FitGuide({ to = "/inquiry" }) {
+function FitGuide({ to = "/inquiry", bra = false }) {
   return (
     <details className="fit">
       <summary>How to measure for your size</summary>
       <p>Use a soft tape and keep it level. Leave room to breathe.</p>
       <dl>
+        {bra && (
+          <>
+            <dt>Band</dt>
+            <dd>Measure snugly around your ribcage just below your bust.</dd>
+          </>
+        )}
         <dt>Bust</dt>
         <dd>Measure around the fullest part of your chest.</dd>
-        <dt>Waist</dt>
-        <dd>Measure your natural waist, just above your navel.</dd>
-        <dt>Hips</dt>
-        <dd>Measure around the widest part of your hips.</dd>
+        {bra ? (
+          <>
+            <dt>Reading a bra size</dt>
+            <dd>
+              For 34C, choose band 34 and cup C. Check the size label of a bra
+              that fits you well.
+            </dd>
+          </>
+        ) : (
+          <>
+            <dt>Waist</dt>
+            <dd>Measure your natural waist, just above your navel.</dd>
+            <dt>Hips</dt>
+            <dd>Measure around the widest part of your hips.</dd>
+          </>
+        )}
       </dl>
       <p>
         Fit varies by style. Ask us for the garment measurements before choosing
@@ -594,6 +730,7 @@ function Home() {
       <Feature />
       {categories.length > 0 && <CollectionEdit />}
       {products.length > 0 && <Highlights />}
+      <ShoppingGuide />
       <section className="storyBand">
         <div className="storyPhotos">
           {["7", "8"].map((id, i) => (
@@ -1148,7 +1285,10 @@ function Product({ quick, initialColour }) {
         {!quick && <p className="my-5 whitespace-pre-line">{p.description}</p>}
         {p.in_stock && p.sizes?.length ? (
           <>
-            <FitGuide to={"/inquiry?style=" + encodeURIComponent(p.slug)} />
+            <FitGuide
+              bra={fields.some((f) => f.key === "cup")}
+              to={"/inquiry?style=" + encodeURIComponent(p.slug)}
+            />
             <div ref={sizesRef} className="variants">
               {fields.map((f, index) => (
                 <fieldset key={f.key} data-option={f.key}>
@@ -1188,6 +1328,11 @@ function Product({ quick, initialColour }) {
                 </fieldset>
               ))}
             </div>
+            {size && (
+              <p className="picked" role="status">
+                Selected <strong>{size}</strong>
+              </p>
+            )}
             <strong>Quantity</strong>
             <Qty n={n} set={N} />
             <button className="btn w-full mt-5" onClick={() => add(false)}>
@@ -1229,20 +1374,31 @@ function Product({ quick, initialColour }) {
 }
 function Cart() {
   const { cart, products, save, settings, refresh, busy } = useShop();
-  const items = cart.map((x) => {
-    const p = products.find((p) => p.id === x.product_id);
-    return { x, p, ok: p?.in_stock && p.sizes?.includes(x.size) };
-  });
-  const total = items.reduce(
-    (s, { x, p, ok }) => s + (ok ? price(p) * x.qty : 0),
-    0,
-  );
+  const {
+    items: lines,
+    subtotal,
+    fee,
+    total,
+  } = quote(cart, { products, settings });
+  const items = lines.map((x) => ({
+    x: cart.find((c) => c.product_id === x.product_id && c.size === x.size),
+    p: products.find((p) => p.id === x.product_id),
+    ok: x.ok,
+    amount: x.amount,
+  }));
+  const threshold = Number(settings.free_delivery_above);
+  const ready = items.every((i) => i.ok) && items.length <= 40 && fee != null;
   return (
     <section
       className={"wrap max-w-3xl" + (!items.length ? " center" : " cartPage")}
     >
       <Meta title="Your cart" />
-      {items.length > 0 && <h1>Your cart</h1>}
+      {items.length > 0 && (
+        <>
+          <OrderSteps step={0} />
+          <h1>Your cart</h1>
+        </>
+      )}
       {!items.length ? (
         <div className="emptyBag">
           <Icon name="bag" />
@@ -1257,82 +1413,120 @@ function Cart() {
         </div>
       ) : (
         <>
-          <button onClick={refresh} disabled={busy}>
-            {busy ? "Checking…" : "Refresh prices and stock"}
-          </button>
-          {items.map(({ x, p, ok }) => (
-            <div className="line" key={JSON.stringify([x.product_id, x.size])}>
-              <Photo p={withColour(p, variant(x.size).colour)} />
-              <div>
-                {p ? <Link to={path(p)}>{p.name}</Link> : "Product unavailable"}{" "}
-                · {x.size}
-                {ok ? (
-                  <>
-                    <Price p={p} />
-                    <Qty
-                      item={p.name + ", " + x.size}
-                      n={x.qty}
-                      set={(qty) =>
-                        save(cart.map((a) => (a === x ? { ...x, qty } : a)))
-                      }
-                    />
-                  </>
-                ) : (
-                  <p>Unavailable in this size. Please remove.</p>
-                )}
-              </div>
-              <div>
-                {ok && money(price(p) * x.qty)}
-                <button
-                  aria-label={
-                    "Remove " + (p?.name || "unavailable item") + ", " + x.size
-                  }
-                  className="block underline"
-                  onClick={() => save(cart.filter((a) => a !== x))}
-                >
-                  Remove
+          <div className="bagLayout">
+            <div>
+              <div className="bagTitle">
+                <strong>
+                  {cart.reduce((sum, x) => sum + x.qty, 0)} in your bag
+                </strong>
+                <button onClick={refresh} disabled={busy}>
+                  {busy ? "Checking…" : "Refresh prices and stock"}
                 </button>
               </div>
+              {items.map(({ x, p, ok, amount }) => (
+                <div
+                  className="line"
+                  key={JSON.stringify([x.product_id, x.size])}
+                >
+                  <Photo p={withColour(p, variant(x.size).colour)} />
+                  <div>
+                    {p ? (
+                      <Link to={path(p)}>{p.name}</Link>
+                    ) : (
+                      "Product unavailable"
+                    )}{" "}
+                    <span className="bagVariant">{x.size}</span>
+                    {ok ? (
+                      <>
+                        <Price p={p} />
+                        <Qty
+                          item={p.name + ", " + x.size}
+                          n={x.qty}
+                          set={(qty) =>
+                            save(cart.map((a) => (a === x ? { ...x, qty } : a)))
+                          }
+                        />
+                      </>
+                    ) : (
+                      <p>Unavailable in this size. Please remove.</p>
+                    )}
+                  </div>
+                  <div>
+                    {ok && money(amount)}
+                    <button
+                      aria-label={
+                        "Remove " +
+                        (p?.name || "unavailable item") +
+                        ", " +
+                        x.size
+                      }
+                      className="block underline"
+                      onClick={() => save(cart.filter((a) => a !== x))}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-          <div className="row my-6" aria-live="polite" aria-atomic="true">
-            <strong>Subtotal</strong>
-            {money(total)}
-          </div>
-          {settings.delivery_fee != null && (
-            <p>
-              Delivery:{" "}
-              {money(
-                settings.free_delivery_above != null &&
-                  total >= settings.free_delivery_above
-                  ? 0
-                  : settings.delivery_fee,
+            <aside className="bagTotals">
+              <h2>Order summary</h2>
+              <div aria-live="polite" aria-atomic="true">
+                <div className="row">
+                  <span>Subtotal</span>
+                  {money(subtotal)}
+                </div>
+                {ready && (
+                  <>
+                    <div className="row">
+                      <span>Delivery</span>
+                      {fee === 0 ? "Free" : money(fee)}
+                    </div>
+                    <div className="row payable">
+                      <strong>Total</strong>
+                      <strong>{money(total)}</strong>
+                    </div>
+                    {threshold > 0 && Number(settings.delivery_fee) > 0 && (
+                      <div className="deliveryMeter">
+                        <progress
+                          aria-label="Free delivery progress"
+                          max={threshold}
+                          value={Math.min(subtotal, threshold)}
+                        />
+                        {fee === 0
+                          ? "Your order qualifies for free delivery."
+                          : money(threshold - subtotal) +
+                            " more for free delivery."}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+              {ready ? (
+                <Link className="btn w-full mt-5" to="/checkout">
+                  Checkout
+                </Link>
+              ) : (
+                <p className="my-4">
+                  {items.length > 40
+                    ? "Please keep your cart to 40 lines or fewer."
+                    : settings.delivery_fee == null
+                      ? "Checkout will open when delivery rates are ready."
+                      : "Remove unavailable items to continue."}
+                </p>
               )}
-            </p>
-          )}
-          {items.every((i) => i.ok) &&
-          settings.delivery_fee != null &&
-          items.length <= 40 ? (
-            <Link className="btn w-full mt-5" to="/checkout">
-              Checkout
-            </Link>
-          ) : (
-            <p className="my-4">
-              {items.length > 40
-                ? "Please keep your cart to 40 lines or fewer."
-                : settings.delivery_fee == null
-                  ? "Checkout will open when delivery rates are ready."
-                  : "Remove unavailable items to continue."}
-            </p>
-          )}{" "}
+              <Link className="btn outlineBtn" to="/shop">
+                Continue shopping
+              </Link>
+            </aside>
+          </div>
         </>
       )}
-      <Link
-        className={"btn mt-6" + (items.length ? " outlineBtn" : "")}
-        to="/shop"
-      >
-        Continue shopping
-      </Link>
+      {!items.length && (
+        <Link className="btn mt-6" to="/shop">
+          Continue shopping
+        </Link>
+      )}
     </section>
   );
 }

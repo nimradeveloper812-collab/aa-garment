@@ -2,7 +2,7 @@ import { useRef, useState, useEffect, useId } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { variant } from "./lib/variants";
-import { Meta, useShop, Photo, withColour } from "./Store";
+import { OrderSteps, Meta, useShop, Photo, withColour } from "./Store";
 import { whatsapp, money } from "./lib/catalog";
 import {
   methods,
@@ -15,7 +15,7 @@ import {
 } from "./lib/orders";
 import "./customer.css";
 
-function Page({ title, children, wide = false, privatePage = false }) {
+function Page({ step, title, children, wide = false, privatePage = false }) {
   const { testMode } = useShop();
   return (
     <section className={"customer wrap " + (wide ? "wide" : "")}>
@@ -25,6 +25,7 @@ function Page({ title, children, wide = false, privatePage = false }) {
           <meta name="robots" content="noindex,nofollow" />
         </Helmet>
       )}
+      {step != null && <OrderSteps step={step} />}
       <h1>{title}</h1>
       {testMode && (privatePage || title === "Send an inquiry") && (
         <p className="sample">
@@ -307,7 +308,7 @@ export function Checkout() {
     });
   }
   return (
-    <Page title="Checkout" wide privatePage>
+    <Page step={1} title="Checkout" wide privatePage>
       <form ref={form} onSubmit={submit(place)} className="checkoutGrid">
         <div className="mobileQuote">
           <Summary summary={summary} />
@@ -394,7 +395,11 @@ export function Success() {
     "Hello AA Garments! I have a question about order " + number + ".",
   );
   return (
-    <Page privatePage title={demo ? "Test order created" : "Order received"}>
+    <Page
+      step={2}
+      privatePage
+      title={demo ? "Test order created" : "Order received"}
+    >
       <div className="confirmation">
         <small>Order number</small>
         <strong>{number}</strong>
