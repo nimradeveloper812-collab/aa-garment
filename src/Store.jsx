@@ -1,5 +1,5 @@
 import { dimensions, palette, variant, unique } from "./lib/variants";
-import { useRef, useState, useContext, createContext } from "react";
+import { useEffect, useRef, useState, useContext, createContext } from "react";
 import { Helmet } from "react-helmet-async";
 import {
   Link,
@@ -15,6 +15,9 @@ const path = (p) => "/product/" + encodeURIComponent(p.slug);
 const asset = (s) =>
   location.protocol === "file:" ? "public/" + s : demo ? "/" + s : s;
 const icons = {
+  sliders:
+    "M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  close: "M5 5l14 14M5 19 19 5",
   expand: "M3 3h18v18H3Z",
   diagonal: "M5 19 19 5M5 5h14v14",
   home: "M3 10 12 2l9 8v11h-6v-7H9v7H3Z",
@@ -103,30 +106,76 @@ function Favorite({ item, category = false }) {
     </button>
   );
 }
+function QuickShop({ item, colour, close }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog
+      className="quickShop"
+      ref={ref}
+      aria-label={"Quick shop " + item.name}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <div>
+        <button
+          className="dismissShop"
+          aria-label="Close quick shop"
+          onClick={close}
+        >
+          <Icon name="close" />
+        </button>
+        <Product quick={item} initialColour={colour} />
+      </div>
+    </dialog>
+  );
+}
 function Cards({ rows, colour }) {
+  const [item, open] = useState(null);
   return rows.length ? (
-    <div className="cards">
-      {rows.map((p) => (
-        <article key={p.id} className="relative">
-          <Link to={path(p)}>
-            <div className="relative overflow-hidden">
-              <Photo p={withColour(p, colour)} />
-              {(!p.in_stock || p.sale_price != null) && (
-                <small className="badge">
-                  {p.in_stock ? "Sale" : "Sold out"}
-                </small>
-              )}
-            </div>
-            <div className="caption">
-              <p className="styleName">{p.name}</p>
-              <Price p={p} />
-              <Colours p={p} />
-            </div>
-          </Link>
-          <Favorite item={p} />
-        </article>
-      ))}
-    </div>
+    <>
+      {item && (
+        <QuickShop item={item} colour={colour} close={() => open(null)} />
+      )}
+      <div className="cards">
+        {rows.map((p) => (
+          <article key={p.id} className="relative styleCard">
+            <Link to={path(p)}>
+              <div className="relative overflow-hidden">
+                <Photo p={withColour(p, colour)} />
+                {(!p.in_stock || p.sale_price != null) && (
+                  <small className="badge">
+                    {p.in_stock ? "Sale" : "Sold out"}
+                  </small>
+                )}
+              </div>
+              <div className="caption">
+                <p className="styleName">{p.name}</p>
+                <Price p={p} />
+                <Colours p={p} />
+              </div>
+            </Link>
+            {p.in_stock && p.sizes?.length > 0 && (
+              <button
+                className="quickAdd"
+                aria-label={"Quick shop " + p.name}
+                onClick={() => open(p)}
+              >
+                <Icon name="bag" />
+                <span>Quick shop</span>
+              </button>
+            )}
+            <Favorite item={p} />
+          </article>
+        ))}
+      </div>
+    </>
   ) : (
     <p className="py-10">
       No matching styles.{" "}
@@ -252,7 +301,7 @@ const edits = [
     label: "The sleepwear edit",
     title: "Slow mornings,",
     accent: "softer nights.",
-    copy: "Discover satin sleepwear, delicate intimates and relaxed layers for home.",
+    copy: "Satin pyjamas, delicate lace and soft layers for evenings in.",
     image: "sage.jpg",
     alt: "Sage green satin pyjamas with ivory piping in soft window light",
     look: "sage-satin-pyjamas",
@@ -331,7 +380,9 @@ function Feature() {
           <p>{slide.copy}</p>
           <Link className="btn" to={category ? shop(category) : "/shop"}>
             {slide.action ||
-              (products.length ? "Shop now" : "Explore collections")}{" "}
+              (products.length
+                ? "Shop all styles"
+                : "Explore collections")}{" "}
             <Icon name="arrow" />
           </Link>
         </div>
@@ -522,6 +573,24 @@ function Home() {
         title="Women’s sleepwear & lingerie"
         desc="Explore AA Garments Pakistan for satin pyjamas, lingerie, bridal sets and everyday essentials."
       />
+      <nav className="styleRail" aria-label="Shop collections">
+        {[
+          "pjs",
+          "bras",
+          "lingerie",
+          "bridal-sets",
+          "winter-nightwear",
+          "shapewear",
+          "underwear",
+        ].map((slug) => {
+          const c = categories.find((c) => c.slug === slug);
+          return c && products.some((p) => p.category_id === c.id) ? (
+            <Link key={slug} to={shop(c)}>
+              {slug === "pjs" ? "Pyjamas" : c.name}
+            </Link>
+          ) : null;
+        })}
+      </nav>
       <Feature />
       {categories.length > 0 && <CollectionEdit />}
       {products.length > 0 && <Highlights />}
@@ -593,6 +662,7 @@ export function matchesCategory(c, term) {
 function Shop() {
   const { products, categories } = useShop();
   const [q, set] = useSearchParams();
+  const [expanded, toggle] = useState(false);
   const [large, setLarge] = useState(false);
   const update = (key, value) => {
     const n = new URLSearchParams(q);
@@ -726,6 +796,50 @@ function Shop() {
           active={cat ? null : department}
           onChange={(value) => update("department", value)}
         />
+        <div className="shopActions">
+          <button
+            className="filterToggle"
+            aria-expanded={expanded}
+            aria-controls="options"
+            onClick={() => toggle(!expanded)}
+          >
+            <Icon name="sliders" />
+            Filters
+            {[filter, size, cup, colour, available].filter(Boolean).length >
+              0 &&
+              " (" +
+                [filter, size, cup, colour, available].filter(Boolean).length +
+                ")"}
+          </button>
+          <span className="resultCount" aria-live="polite">
+            {rows.length} {rows.length === 1 ? "style" : "styles"}
+          </span>
+          <select
+            aria-label="Sort"
+            value={sort || ""}
+            onChange={(e) => update("sort", e.target.value)}
+          >
+            <option value="">Newest</option>
+            <option value="low">Price: low to high</option>
+            <option value="high">Price: high to low</option>
+          </select>
+
+          <div className="density" role="group" aria-label="Photo size">
+            {["grid", "expand"].map((icon, i) => (
+              <button
+                key={icon}
+                title={i ? "Large photos" : "Compact grid"}
+                aria-label={i ? "Large photos" : "Compact grid"}
+                aria-pressed={large === Boolean(i)}
+                onClick={() => setLarge(Boolean(i))}
+              >
+                <Icon name={icon} />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div id="options" hidden={!expanded}>
         <div className="row filters">
           <select
             aria-label="Category"
@@ -768,41 +882,43 @@ function Shop() {
             />{" "}
             In stock
           </label>
-          <span className="resultCount" aria-live="polite">
-            {rows.length} {rows.length === 1 ? "style" : "styles"}
-          </span>
-          <select
-            aria-label="Sort"
-            value={sort || ""}
-            onChange={(e) => update("sort", e.target.value)}
-          >
-            <option value="">Newest</option>
-            <option value="low">Price: low to high</option>
-            <option value="high">Price: high to low</option>
-          </select>
-        </div>
-        <div className="density" role="group" aria-label="Photo size">
-          {["grid", "expand"].map((icon, i) => (
-            <button
-              key={icon}
-              title={i ? "Large photos" : "Compact grid"}
-              aria-label={i ? "Large photos" : "Compact grid"}
-              aria-pressed={large === Boolean(i)}
-              onClick={() => setLarge(Boolean(i))}
-            >
-              <Icon name={icon} />
-            </button>
-          ))}
+          <button className="btn" onClick={() => toggle(false)}>
+            Show {rows.length} {rows.length === 1 ? "style" : "styles"}
+          </button>
         </div>
       </div>
-      {q.get("q") && (
-        <button onClick={() => update("q", "")}>Search: {q.get("q")} ×</button>
-      )}
-      {(filter || department || term || size || cup || colour || available) && (
-        <Link className="clearFilters" to="/shop">
-          Clear all filters
-        </Link>
-      )}
+      <div className="applied">
+        {[
+          ["q", term],
+          ["category", cat?.name],
+          ["size", size && "Size " + size],
+          ["cup", cup && "Cup " + cup],
+          ["colour", colour],
+          ["stock", available && "In stock"],
+        ].map(([key, label]) =>
+          label ? (
+            <button
+              key={key}
+              aria-label={"Remove " + label}
+              onClick={() => update(key, "")}
+            >
+              {label}
+              <Icon name="close" />
+            </button>
+          ) : null,
+        )}
+        {(filter || term || size || cup || colour || available) && (
+          <Link
+            to={
+              department
+                ? "/shop?department=" + encodeURIComponent(department)
+                : "/shop"
+            }
+          >
+            Clear filters
+          </Link>
+        )}
+      </div>
       <Cards
         colour={colour}
         rows={rows.slice((page - 1) * limit, page * limit)}
@@ -940,13 +1056,15 @@ function Colours({ p }) {
     </div>
   ) : null;
 }
-function Product() {
+function Product({ quick, initialColour }) {
   const { slug } = useParams(),
     { products, cart, save, settings } = useShop(),
     nav = useNavigate();
-  const p = products.find((p) => p.slug === slug);
+  const p = quick || products.find((p) => p.slug === slug);
   const sizesRef = useRef(null);
-  const [selected, setSelected] = useState({}),
+  const [selected, setSelected] = useState(
+      initialColour ? { colour: initialColour } : {},
+    ),
     [n, N] = useState(1),
     [msg, M] = useState("");
   if (!p) return <Missing />;
@@ -992,28 +1110,42 @@ function Product() {
   }
   return (
     <section className="wrap detail">
-      <Meta title={p.name} desc={p.description} />
-      <Helmet>
-        <meta property="og:title" content={p.name + " | AA Garments"} />
-        <meta property="og:type" content="product" />
-        <meta property="og:description" content={p.description || p.name} />
-        <meta property="og:url" content={location.href.split("?")[0]} />
-        {p.images[0] && (
-          <meta
-            property="og:image"
-            content={new URL(asset(p.images[0]), location.href).href}
-          />
-        )}
-      </Helmet>
-      <Gallery p={withColour(p, selected.colour)} />
+      {!quick && (
+        <>
+          <Meta title={p.name} desc={p.description} />
+          <Helmet>
+            <meta property="og:title" content={p.name + " | AA Garments"} />
+            <meta property="og:type" content="product" />
+            <meta property="og:description" content={p.description || p.name} />
+            <meta property="og:url" content={location.href.split("?")[0]} />
+            {p.images[0] && (
+              <meta
+                property="og:image"
+                content={new URL(asset(p.images[0]), location.href).href}
+              />
+            )}
+          </Helmet>
+        </>
+      )}
+      {quick ? (
+        <Photo p={withColour(p, selected.colour)} />
+      ) : (
+        <Gallery p={withColour(p, selected.colour)} />
+      )}
       <div>
-        <Link to="/shop">← All styles</Link>
+        {quick ? (
+          <Link className="fullStyle" to={path(p)}>
+            View full details <Icon name="diagonal" />
+          </Link>
+        ) : (
+          <Link to="/shop">← All styles</Link>
+        )}
         <div className="row">
-          <h1>{p.name}</h1>
+          {quick ? <h2>{p.name}</h2> : <h1>{p.name}</h1>}
           <Favorite item={p} />
         </div>
         <Price p={p} />
-        <p className="my-5 whitespace-pre-line">{p.description}</p>
+        {!quick && <p className="my-5 whitespace-pre-line">{p.description}</p>}
         {p.in_stock && p.sizes?.length ? (
           <>
             <FitGuide to={"/inquiry?style=" + encodeURIComponent(p.slug)} />
@@ -1079,7 +1211,7 @@ function Product() {
         ) : (
           <p>Sold out</p>
         )}
-        {whatsapp(settings, p) ? (
+        {quick ? null : whatsapp(settings, p) ? (
           <a className="underline" href={whatsapp(settings, p)}>
             Ask on WhatsApp
           </a>

@@ -1731,6 +1731,8 @@ footer .footlinks a {
   margin: 20px 0;
 }
 .departments button {
+  flex: none;
+  width: max-content;
   font-size: 14px;
   font-weight: 500;
   color: #5b6057;
@@ -2306,8 +2308,13 @@ footer .footlinks a {
   flex: 1 0 80%;
   flex-wrap: wrap;
 }
-.catalogueTools .departments {
-  width: 100%;
+@media (min-width: 1081px) {
+  .catalogue .catalogueTools .departments {
+    width: auto;
+  }
+  .catalogue .shopActions {
+    margin-left: auto;
+  }
 }
 .catalogueTools .filters .resultCount {
   margin-left: auto;
@@ -2357,5 +2364,341 @@ footer .footlinks a {
   }
   .detail .gallery {
     margin-bottom: 24px;
+  }
+}
+
+/* Collection shortcuts and catalogue controls */
+.styleRail,
+.shopActions,
+.filterToggle,
+.applied,
+.applied button,
+.fullStyle,
+.quickAdd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.styleRail {
+  justify-content: center;
+  gap: clamp(24px, 3vw, 56px);
+  background: #f5f3ed;
+  border-bottom: 1px solid #dedfd4;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.styleRail:empty,
+.applied:empty {
+  display: none;
+}
+.styleRail a {
+  padding: 13px 0;
+  font-weight: 500;
+  font-size: 14px;
+}
+.styleRail a:hover,
+.fullStyle:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.catalogue .catalogueTools {
+  margin: 20px 0 24px;
+  gap: 8px;
+}
+.shopActions {
+  gap: 16px;
+  font-size: 14px;
+}
+.shopActions select {
+  width: 145px;
+  border: 0;
+  cursor: pointer;
+}
+.filterToggle {
+  border: 1px solid #acb5a9;
+  padding: 0 16px;
+  border-radius: 4px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.filterToggle[aria-expanded="true"],
+.filterToggle:hover {
+  background: #e6ebdf;
+}
+.filterToggle svg {
+  width: 18px;
+}
+.shopActions .resultCount {
+  color: #525f52;
+  white-space: nowrap;
+}
+#options .filters {
+  margin: 0 0 22px;
+  background: #f3f3eb;
+  padding: 18px;
+  gap: 12px;
+  border: 0;
+}
+#options .filters select {
+  background: #fffefb;
+  flex: 1;
+  min-width: 135px;
+  border: 1px solid #b9c0b5;
+  border-radius: 4px;
+}
+#options .btn {
+  min-height: 44px;
+  padding: 10px 20px;
+}
+.applied {
+  flex-wrap: wrap;
+  margin: -8px 0 18px;
+  font-size: 14px;
+}
+.applied button {
+  background: #e8ede3;
+  padding: 8px 14px;
+  border-radius: 24px;
+  min-height: 40px;
+}
+.applied svg,
+.fullStyle svg {
+  width: 16px;
+}
+.applied a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 10px;
+}
+.styleCard {
+  container-type: inline-size;
+}
+.styleCard .photo {
+  border-radius: 4px;
+}
+.styleCard .quickAdd {
+  position: absolute;
+  top: calc(100cqw - 56px);
+  right: 12px;
+  padding: 0 16px;
+  height: 44px;
+  background: #fffefbef;
+  color: #23382b;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 2px 12px #38221715;
+  border-radius: 4px;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.quickAdd svg {
+  width: 20px;
+}
+.styleCard .quickAdd:is(:hover, :focus-visible) {
+  color: white;
+  background: #263c30;
+}
+@container (max-width:235px) {
+  .styleCard .quickAdd {
+    top: calc(100cqw - 50px);
+    right: 6px;
+    width: 44px;
+    justify-content: center;
+    border-radius: 50%;
+    padding: 0;
+  }
+  .quickAdd span {
+    display: none;
+  }
+}
+html:has(.quickShop[open]) {
+  overflow: hidden;
+}
+.quickShop {
+  margin: auto;
+  background: #fcfaf5;
+  color: #283b30;
+  width: min(940px, 94vw);
+  max-height: 92dvh;
+  border: 0;
+  border-radius: 10px;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+.quickShop::backdrop {
+  background: #0f1a15a6;
+  backdrop-filter: blur(4px);
+}
+.quickShop > div {
+  position: relative;
+}
+.dismissShop {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  background: white;
+  z-index: 2;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  box-shadow: 0 2px 10px #0001;
+}
+.dismissShop svg {
+  width: 19px;
+}
+.quickShop .detail {
+  width: 100%;
+  margin: 0;
+  padding: 36px;
+  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 1fr);
+}
+.quickShop .detail > .photo {
+  position: sticky;
+  top: 36px;
+}
+.fullStyle {
+  font-size: 14px;
+  width: fit-content;
+  margin-bottom: 12px;
+}
+.quickShop h2 {
+  font-size: 34px;
+  line-height: 1.05;
+  margin: 0;
+}
+.quickShop .price {
+  margin-top: 8px;
+}
+.quickShop .variants fieldset {
+  margin-bottom: 14px;
+}
+.quickShop .detail [role="status"]:empty {
+  display: none;
+}
+@media (max-width: 1080px) {
+  .catalogueTools .shopActions {
+    width: 100%;
+  }
+  .shopActions .filterToggle {
+    margin-right: auto;
+  }
+}
+@media (max-width: 800px) {
+  .styleRail,
+  .catalogue .departments,
+  .highlights .departments {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 21px;
+    white-space: nowrap;
+  }
+  .styleRail {
+    padding: 0 5%;
+  }
+  .styleRail a {
+    font-size: 13px;
+  }
+  .catalogue .catalogueTools {
+    display: block;
+    padding: 0 0 8px;
+    margin: 14px 0 18px;
+  }
+  .catalogue .catalogueTools .departments {
+    width: 100%;
+    margin: 0 0 8px;
+  }
+  .shopActions {
+    gap: 5px;
+  }
+  .shopActions .filterToggle {
+    padding: 0 10px;
+    gap: 5px;
+  }
+  .shopActions select {
+    font-size: 14px;
+    width: 100px;
+    padding: 5px;
+  }
+  .shopActions .resultCount {
+    font-size: 12px;
+  }
+  #options .filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px;
+    gap: 8px;
+  }
+  #options .filters select {
+    min-width: 0;
+    width: 100%;
+    padding: 6px;
+    font-size: 14px;
+  }
+  #options .btn {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .quickShop {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    margin: auto auto 0;
+    border-radius: 16px 16px 0 0;
+  }
+  .quickShop .detail {
+    display: block;
+    padding: 22px 5%;
+  }
+  .quickShop .detail > .photo {
+    position: static;
+    width: 80px;
+    float: left;
+    margin: 0 14px 10px 0;
+  }
+  .quickShop .detail .row {
+    display: block;
+    padding-right: 28px;
+  }
+  .quickShop .favorite {
+    display: none;
+  }
+  .quickShop h2 {
+    font-size: 25px;
+  }
+  .quickShop .price {
+    font-size: 16px;
+  }
+  .quickShop .fit {
+    clear: both;
+  }
+  .quickShop .fullStyle {
+    margin: 0 0 5px;
+  }
+  .dismissShop {
+    top: 8px;
+    right: 6px;
+  }
+}
+@media (max-width: 445px) {
+  .shopActions .resultCount {
+    position: absolute;
+    top: 14px;
+    right: 0;
+  }
+  .catalogueHead {
+    padding-right: 65px;
+  }
+  .catalogue {
+    position: relative;
+  }
+}
+@media (max-width: 365px) {
+  .shopActions .density {
+    display: none;
   }
 }
