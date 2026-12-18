@@ -13,8 +13,7 @@ import {
   CategoryPhoto,
   Photo,
   matchesCategory,
-  matchesProduct,
-  searchedColour,
+  findSelection,
   withColour,
   Home,
   Saved,
@@ -47,7 +46,10 @@ function BrowsePanel({ mode, close, categories, products, helpLinks }) {
   const query = term.trim().toLowerCase();
   const matches = categories.filter((c) => matchesCategory(c, query));
   const styles = query
-    ? products.filter((p) => matchesProduct(p, categories, query)).slice(0, 4)
+    ? products
+        .map((p) => ({ p, selection: findSelection(p, categories, query) }))
+        .filter((x) => x.selection)
+        .slice(0, 4)
     : [];
   useEffect(() => {
     const node = dialog.current;
@@ -103,13 +105,13 @@ function BrowsePanel({ mode, close, categories, products, helpLinks }) {
         {styles.length > 0 && (
           <>
             <span className="label">Styles</span>
-            {styles.map((p) => (
+            {styles.map(({ p, selection }) => (
               <Link
                 key={p.id}
-                state={{ colour: searchedColour(p, query) }}
+                state={selection}
                 to={"/product/" + encodeURIComponent(p.slug)}
               >
-                <Photo p={withColour(p, searchedColour(p, query))} />
+                <Photo p={withColour(p, selection.colour)} />
                 <span>
                   {p.name}
                   <small className="searchPrice">{money(price(p))}</small>

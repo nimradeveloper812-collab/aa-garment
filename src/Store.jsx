@@ -108,7 +108,7 @@ function Favorite({ item, category = false }) {
     </button>
   );
 }
-function QuickShop({ item, colour, close }) {
+function QuickShop({ item, selection, close, editing }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
@@ -119,7 +119,7 @@ function QuickShop({ item, colour, close }) {
     <dialog
       className="quickShop"
       ref={ref}
-      aria-label={"Quick shop " + item.name}
+      aria-label={(editing ? "Edit " : "Quick shop ") + item.name}
       onCancel={close}
       onClick={(e) => {
         if (e.target === ref.current) close();
@@ -133,32 +133,34 @@ function QuickShop({ item, colour, close }) {
         >
           <Icon name="close" />
         </button>
-        <Product quick={item} initialColour={colour} />
+        <Product
+          quick={item}
+          initial={selection}
+          editing={editing}
+          close={close}
+        />
       </div>
     </dialog>
   );
 }
-export function searchedColour(p, term = "") {
-  if (!term) return;
-  const query = " " + term.toLowerCase().trim().replace(/\s+/g, " ") + " ";
-  return unique(p.sizes.map((s) => variant(s).colour)).find((c) =>
-    query.includes(" " + c.toLowerCase() + " "),
-  );
-}
-function Cards({ rows, colour, term }) {
-  const shade = (p) => colour || searchedColour(p, term);
+function Cards({ rows, selections }) {
+  const choice = (p) => selections?.get(p.id) || {};
   const [item, open] = useState(null);
   return rows.length ? (
     <>
       {item && (
-        <QuickShop item={item} colour={shade(item)} close={() => open(null)} />
+        <QuickShop
+          item={item}
+          selection={choice(item)}
+          close={() => open(null)}
+        />
       )}
       <div className="cards">
         {rows.map((p) => (
           <article key={p.id} className="relative styleCard">
-            <Link to={path(p)} state={{ colour: shade(p) }}>
+            <Link to={path(p)} state={choice(p)}>
               <div className="relative overflow-hidden">
-                <Photo p={withColour(p, shade(p))} />
+                <Photo p={withColour(p, choice(p).colour)} />
                 {(!p.in_stock || p.sale_price != null) && (
                   <small className="badge">
                     {p.in_stock
@@ -730,6 +732,13 @@ function Home() {
         desc="Explore AA Garments Pakistan for satin pyjamas, lingerie, bridal sets and everyday essentials."
       />
       <nav className="styleRail" aria-label="Shop collections">
+        {products.some(
+          (p) => p.sale_price != null && p.sale_price < p.price,
+        ) && (
+          <Link className="saleLink" to="/shop?sale=yes">
+            Sale
+          </Link>
+        )}
         {[
           "pjs",
           "bras",
@@ -748,6 +757,7 @@ function Home() {
         })}
       </nav>
       <Feature />
+      <ShadeLinks />
       {categories.length > 0 && <CollectionEdit />}
       {products.length > 0 && <Highlights />}
       <ShoppingGuide />
@@ -816,22 +826,77 @@ export function matchesCategory(c, term) {
     term.trim().toLowerCase(),
   );
 }
-export function matchesProduct(p, categories, query) {
+// A result must satisfy the query and every filter on the same available combination.
+export function findSelection(p, categories, query = "", filters = {}) {
   const category = categories.find((c) => c.id === p.category_id);
-  const terms = query.toLowerCase().trim().split(/\s+/);
+  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const title = p.name.toLowerCase();
-  const options = terms.filter(
-    (t) => !title.includes(t) && !(category && matchesCategory(category, t)),
+  const shadeWords = new Set(
+    terms.length
+      ? p.sizes.flatMap((v) => variant(v).colour.toLowerCase().split(" "))
+      : [],
   );
+  const words = terms.filter(
+    (t) =>
+      t.length === 1 ||
+      shadeWords.has(t) ||
+      (!title.includes(t) && !(category && matchesCategory(category, t))),
+  );
+  if (!terms.length && !filters.size && !filters.cup && !filters.colour)
+    return {};
+  for (const value of p.sizes || []) {
+    const { size, cup, colour, fit } = variant(value);
+    if (
+      (filters.size && filters.size !== size && filters.size !== fit) ||
+      (filters.cup && filters.cup !== cup) ||
+      (filters.colour && filters.colour !== colour)
+    )
+      continue;
+    const tokens = [fit, size, cup, ...colour.split(" ")].map((w) =>
+      w.toLowerCase(),
+    );
+    if (!words.every((t) => tokens.includes(t))) continue;
+    const result = {};
+    const has = (text) => text && terms.includes(text.toLowerCase());
+    if (filters.size || has(size) || has(fit)) result.size = size;
+    if (
+      cup &&
+      (filters.cup ||
+        has(fit) ||
+        filters.size === fit ||
+        (has(cup) && has(size)))
+    )
+      result.cup = cup;
+    if (
+      filters.colour ||
+      (colour &&
+        (" " + terms.join(" ") + " ").includes(
+          " " + colour.toLowerCase() + " ",
+        ))
+    )
+      result.colour = colour;
+    return result;
+  }
+  return null;
+}
+function ShadeLinks() {
+  const { products } = useShop();
+  const colours = unique(
+    products.flatMap((p) => p.sizes.map((s) => variant(s).colour)),
+  ).filter((c) => palette[c.toLowerCase()]);
+  if (colours.length < 3) return null;
   return (
-    !options.length ||
-    p.sizes?.some((value) => {
-      const { fit, size, cup, colour } = variant(value);
-      const words = [fit, size, cup, ...colour.split(" ")].map((w) =>
-        w.toLowerCase(),
-      );
-      return options.every((t) => words.includes(t));
-    })
+    <nav className="shadeLinks" aria-label="Shop by colour">
+      <strong>Shop by colour</strong>
+      <div>
+        {colours.slice(0, 8).map((c) => (
+          <Link key={c} to={"/shop?colour=" + encodeURIComponent(c)}>
+            <Swatch name={c} />
+            {c}
+          </Link>
+        ))}
+      </div>
+    </nav>
   );
 }
 function Shop() {
@@ -938,19 +1003,29 @@ function Shop() {
       inGroup(categories, department, p),
   );
   const filters = dimensions(scoped.flatMap((p) => p.sizes || [])).fields;
-  const rows = scoped.filter(
-    (p) =>
-      p.sizes.some((value) => {
-        const v = variant(value);
-        return (
-          (!size || v.size === size || v.fit === size) &&
-          (!cup || v.cup === cup) &&
-          (!colour || v.colour === colour)
-        );
-      }) &&
-      (!available || p.in_stock) &&
-      matchesProduct(p, categories, term),
-  );
+  const selections = new Map();
+  const sale = q.get("sale") === "yes",
+    budget = Number(q.get("max")) || 0;
+  const rows = scoped.filter((p) => {
+    if (
+      (available && !p.in_stock) ||
+      (sale && !(p.sale_price != null && p.sale_price < p.price)) ||
+      (budget > 0 && price(p) > budget)
+    )
+      return false;
+    const match = findSelection(p, categories, term, { size, cup, colour });
+    if (match) selections.set(p.id, match);
+    return !!match;
+  });
+  const filterCount = [
+    filter,
+    size,
+    cup,
+    colour,
+    available,
+    budget,
+    sale,
+  ].filter(Boolean).length;
   if (sort)
     rows.sort((a, b) => (price(a) - price(b)) * (sort === "low" ? 1 : -1));
   const limit = 12,
@@ -959,13 +1034,59 @@ function Shop() {
   return (
     <section className={"wrap catalogue" + (large ? " largeCards" : "")}>
       <Meta title={cat?.name || department || "Shop all"} />
-      <div className="catalogueHead">
-        <div className="row">
-          <h1>
-            {term ? "Search results" : cat?.name || department || "Shop all"}
-          </h1>
-          {cat && <Favorite item={cat} category />}
+      <div
+        className="catalogueHead"
+        style={{
+          "--collection-art":
+            'url("' +
+            assetHero.replace(
+              "rose.jpg",
+              "edit-" +
+                Math.max(
+                  0,
+                  Object.entries(departments).findIndex(
+                    ([d, slugs]) => d === department || slugs.includes(filter),
+                  ),
+                ) +
+                ".jpg",
+            ) +
+            '")',
+        }}
+      >
+        <div className="catalogueIntro">
+          <span className="detailLabel">AA Garments / Collections</span>
+          <div className="row">
+            <h1>
+              {term
+                ? "Search results"
+                : cat?.name || department || (sale ? "Sale" : "Shop all")}
+            </h1>
+            {cat && <Favorite item={cat} category />}
+          </div>
+          <span className="mobileResults" aria-live="polite">
+            {rows.length} {rows.length === 1 ? "style" : "styles"}
+          </span>
         </div>
+        <form
+          className="shopSearch"
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            update("q", e.currentTarget.elements.query.value.trim());
+          }}
+        >
+          <input
+            key={term}
+            name="query"
+            type="search"
+            defaultValue={term}
+            aria-label="Search this collection"
+            placeholder="Search by style, size or colour"
+          />
+          <button aria-label="Find styles">
+            <Icon name="search" />
+          </button>
+        </form>
       </div>
       <div className="catalogueTools">
         <DepartmentLinks
@@ -981,11 +1102,7 @@ function Shop() {
           >
             <Icon name="sliders" />
             Filters
-            {[filter, size, cup, colour, available].filter(Boolean).length >
-              0 &&
-              " (" +
-                [filter, size, cup, colour, available].filter(Boolean).length +
-                ")"}
+            {filterCount > 0 && " (" + filterCount + ")"}
           </button>
           <span className="resultCount" aria-live="polite">
             {rows.length} {rows.length === 1 ? "style" : "styles"}
@@ -1050,6 +1167,28 @@ function Shop() {
               ))}
             </select>
           ))}
+          <select
+            aria-label="Maximum price"
+            value={budget}
+            onChange={(e) =>
+              update("max", e.target.value === "0" ? "" : e.target.value)
+            }
+          >
+            <option value="0">Any price</option>
+            {[1500, 2000, 3000, 4000, 5000].map((v) => (
+              <option key={v} value={v}>
+                Up to {money(v)}
+              </option>
+            ))}
+          </select>
+          <label className="availability">
+            <input
+              type="checkbox"
+              checked={sale}
+              onChange={(e) => update("sale", e.target.checked ? "yes" : "")}
+            />
+            On sale
+          </label>
           <label className="availability">
             <input
               type="checkbox"
@@ -1070,6 +1209,8 @@ function Shop() {
           ["size", size && "Size " + size],
           ["cup", cup && "Cup " + cup],
           ["colour", colour],
+          ["max", budget > 0 && "Up to " + money(budget)],
+          ["sale", sale && "On sale"],
           ["stock", available && "In stock"],
         ].map(([key, label]) =>
           label ? (
@@ -1083,7 +1224,7 @@ function Shop() {
             </button>
           ) : null,
         )}
-        {(filter || term || size || cup || colour || available) && (
+        {(filterCount > 0 || term) && (
           <Link
             to={
               department
@@ -1096,8 +1237,7 @@ function Shop() {
         )}
       </div>
       <Cards
-        colour={colour}
-        term={term}
+        selections={selections}
         rows={rows.slice((page - 1) * limit, page * limit)}
       />
       {pages > 1 && (
@@ -1233,20 +1373,32 @@ function Colours({ p }) {
     </div>
   ) : null;
 }
-function Product({ quick, initialColour }) {
+function Product({ quick, initial, editing, close }) {
   const { slug } = useParams(),
     { products, categories, cart, save, settings } = useShop(),
     nav = useNavigate();
   const p = quick || products.find((p) => p.slug === slug);
   const sizesRef = useRef(null);
   const route = useLocation();
-  const requested = quick ? initialColour : route.state?.colour;
-  const [selected, setSelected] = useState(() =>
-      requested && p?.sizes.some((v) => variant(v).colour === requested)
-        ? { colour: requested }
-        : {},
-    ),
-    [n, N] = useState(1),
+  const [selected, setSelected] = useState(() => {
+      const requested = editing
+        ? variant(editing.size)
+        : quick
+          ? initial
+          : route.state;
+      const choice = Object.fromEntries(
+        ["size", "cup", "colour"]
+          .filter((k) => requested?.[k])
+          .map((k) => [k, requested[k]]),
+      );
+      return p?.sizes.some((v) => {
+        const row = variant(v);
+        return Object.keys(choice).every((k) => choice[k] === row[k]);
+      })
+        ? choice
+        : {};
+    }),
+    [n, N] = useState(editing?.qty || 1),
     [msg, M] = useState("");
   if (!p) return <Missing />;
   const category = categories.find((c) => c.id === p.category_id);
@@ -1291,6 +1443,21 @@ function Product({ quick, initialColour }) {
       );
     }
     const item = cart.find((x) => x.product_id === p.id && x.size === size);
+    if (editing) {
+      if (!cart.includes(editing))
+        return M("Your cart changed. Close this window and try again.");
+      if (item && item !== editing && item.qty + n > 99)
+        return M("Maximum 99 per size.");
+      save(
+        item && item !== editing
+          ? cart
+              .filter((x) => x !== editing)
+              .map((x) => (x === item ? { ...x, qty: x.qty + n } : x))
+          : cart.map((x) => (x === editing ? { ...x, qty: n, size } : x)),
+      );
+      close();
+      return;
+    }
     if ((item?.qty || 0) + n > 99) return M("Maximum 99 per size.");
     save(
       item
@@ -1337,12 +1504,10 @@ function Product({ quick, initialColour }) {
           <Gallery p={withColour(p, selected.colour)} />
         )}
         <div>
-          {quick ? (
-            <Link
-              className="fullStyle"
-              to={path(p)}
-              state={{ colour: selected.colour }}
-            >
+          {editing ? (
+            <span className="detailLabel">Edit cart item</span>
+          ) : quick ? (
+            <Link className="fullStyle" to={path(p)} state={selected}>
               View full details <Icon name="diagonal" />
             </Link>
           ) : (
@@ -1411,15 +1576,20 @@ function Product({ quick, initialColour }) {
               <strong>Quantity</strong>
               <Qty n={n} set={N} />
               <button className="btn w-full mt-5" onClick={() => add(false)}>
-                Add to cart
+                {editing ? "Save changes" : "Add to cart"}
               </button>
-              <button
-                className="btn outlineBtn w-full mt-3"
-                onClick={() => add(true)}
+              {!editing && (
+                <button
+                  className="btn outlineBtn w-full mt-3"
+                  onClick={() => add(true)}
+                >
+                  Buy now
+                </button>
+              )}
+              <p
+                role="status"
+                className={msg === "Added to cart." ? "addedMessage" : "my-3"}
               >
-                Buy now
-              </button>
-              <p role="status" className="my-3">
                 {msg}{" "}
                 {msg === "Added to cart." && (
                   <Link className="underline" to="/cart">
@@ -1462,6 +1632,8 @@ function Product({ quick, initialColour }) {
   );
 }
 function Cart() {
+  const [editing, edit] = useState(null);
+  const [removed, remember] = useState(null);
   const { cart, products, save, settings, refresh, busy } = useShop();
   const {
     items: lines,
@@ -1482,6 +1654,50 @@ function Cart() {
       className={"wrap max-w-3xl" + (!items.length ? " center" : " cartPage")}
     >
       <Meta title="Your cart" />
+      {removed && (
+        <div className="restoreItem">
+          <span role="status">
+            {removed.name} · {removed.x.size} removed.
+          </span>
+          <button
+            onClick={() => {
+              const same = cart.find(
+                (c) =>
+                  c.product_id === removed.x.product_id &&
+                  c.size === removed.x.size,
+              );
+              if (same) {
+                if (same.qty + removed.x.qty > 99) return;
+                save(
+                  cart.map((c) =>
+                    c === same ? { ...c, qty: c.qty + removed.x.qty } : c,
+                  ),
+                );
+              } else {
+                const next = [...cart];
+                next.splice(removed.index, 0, removed.x);
+                save(next);
+              }
+              remember(null);
+            }}
+          >
+            Undo
+          </button>
+          <button
+            aria-label="Dismiss removal message"
+            onClick={() => remember(null)}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+      )}
+      {editing && (
+        <QuickShop
+          item={editing.p}
+          editing={editing.x}
+          close={() => edit(null)}
+        />
+      )}
       {items.length > 0 && (
         <>
           <OrderSteps step={0} />
@@ -1520,11 +1736,21 @@ function Cart() {
                   <Photo p={withColour(p, variant(x.size).colour)} />
                   <div>
                     {p ? (
-                      <Link to={path(p)}>{p.name}</Link>
+                      <Link to={path(p)} state={variant(x.size)}>
+                        {p.name}
+                      </Link>
                     ) : (
                       "Product unavailable"
                     )}{" "}
                     <span className="bagVariant">{x.size}</span>
+                    {p?.in_stock && p.sizes.length > 0 && (
+                      <button
+                        className="editLine"
+                        onClick={() => edit({ p, x })}
+                      >
+                        Edit options
+                      </button>
+                    )}
                     {ok ? (
                       <>
                         <Price p={p} />
@@ -1537,7 +1763,10 @@ function Cart() {
                         />
                       </>
                     ) : (
-                      <p>Unavailable in this size. Please remove.</p>
+                      <p>
+                        This option is unavailable. Change it or remove the
+                        item.
+                      </p>
                     )}
                   </div>
                   <div>
@@ -1550,7 +1779,14 @@ function Cart() {
                         x.size
                       }
                       className="block underline"
-                      onClick={() => save(cart.filter((a) => a !== x))}
+                      onClick={() => {
+                        remember({
+                          x,
+                          index: cart.indexOf(x),
+                          name: p?.name || "Item",
+                        });
+                        save(cart.filter((a) => a !== x));
+                      }}
                     >
                       Remove
                     </button>
