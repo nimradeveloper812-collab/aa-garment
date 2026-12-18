@@ -15,6 +15,7 @@ const sections = [
   "Settings",
 ];
 function Login({ retry }) {
+  const [visible, reveal] = useState(false);
   const { run, busy, message } = useAction();
   return (
     <form
@@ -35,8 +36,9 @@ function Login({ retry }) {
         });
       }}
     >
-      <small>AA Garments · Private</small>
+      <small>AA Garments · Admin</small>
       <h1>Store sign in</h1>
+      <p>Manage orders, products and customer inquiries.</p>
       <Input
         title="Email"
         type="email"
@@ -46,15 +48,26 @@ function Login({ retry }) {
       />
       <Input
         title="Password"
-        type="password"
+        type={visible ? "text" : "password"}
         autoComplete="current-password"
         name="password"
         required
       />
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={visible}
+          onChange={(e) => reveal(e.target.checked)}
+        />
+        Show password
+      </label>
       {message}
       <button className="primary" disabled={busy}>
         {busy ? "Signing in…" : "Sign in"}
       </button>
+      <Link className="storeReturn" to="/">
+        ← Back to store
+      </Link>
     </form>
   );
 }
@@ -133,7 +146,10 @@ export default function Admin() {
       ) : status === "checking" ? (
         <p role="status">Checking access…</p>
       ) : status === "login" ? (
-        <Login retry={retry} />
+        <div className="loginShell">
+          <img src="/edit-0.jpg" alt="" />
+          <Login retry={retry} />
+        </div>
       ) : status !== "ready" ? (
         <section className="panel login">
           <p role="alert">

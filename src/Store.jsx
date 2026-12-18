@@ -7,6 +7,7 @@ import {
   useSearchParams,
   useNavigate,
   useParams,
+  useLocation,
 } from "react-router-dom";
 import { price, money, demo, whatsapp } from "./lib/catalog";
 const Context = createContext(null);
@@ -137,22 +138,35 @@ function QuickShop({ item, colour, close }) {
     </dialog>
   );
 }
-function Cards({ rows, colour }) {
+export function searchedColour(p, term = "") {
+  if (!term) return;
+  const query = " " + term.toLowerCase().trim().replace(/\s+/g, " ") + " ";
+  return unique(p.sizes.map((s) => variant(s).colour)).find((c) =>
+    query.includes(" " + c.toLowerCase() + " "),
+  );
+}
+function Cards({ rows, colour, term }) {
+  const shade = (p) => colour || searchedColour(p, term);
   const [item, open] = useState(null);
   return rows.length ? (
     <>
       {item && (
-        <QuickShop item={item} colour={colour} close={() => open(null)} />
+        <QuickShop item={item} colour={shade(item)} close={() => open(null)} />
       )}
       <div className="cards">
         {rows.map((p) => (
           <article key={p.id} className="relative styleCard">
-            <Link to={path(p)}>
+            <Link to={path(p)} state={{ colour: shade(p) }}>
               <div className="relative overflow-hidden">
-                <Photo p={withColour(p, colour)} />
+                <Photo p={withColour(p, shade(p))} />
                 {(!p.in_stock || p.sale_price != null) && (
                   <small className="badge">
-                    {p.in_stock ? "Sale" : "Sold out"}
+                    {p.in_stock
+                      ? p.price > p.sale_price && p.price > 0
+                        ? Math.round((1 - p.sale_price / p.price) * 100) +
+                          "% off"
+                        : "Sale"
+                      : "Sold out"}
                   </small>
                 )}
               </div>
@@ -283,9 +297,12 @@ function Saved() {
       <h1>Wishlist</h1>
       {styles.length + groups.length === 0 && (
         <>
-          <p>
-            Tap the heart on a collection or style to save it on this device.
-          </p>
+          <div className="savedIntro">
+            <Icon name="heart" />
+            <p>
+              Tap the heart on a collection or style to save it on this device.
+            </p>
+          </div>
           <Collections items={categories.slice(0, 5)} />
         </>
       )}
@@ -444,7 +461,7 @@ function Feature() {
   const look = products.find((p) => p.slug === slide.look);
   return (
     <section
-      className={"campaign " + (slide.slug || "sage")}
+      className={"campaign editorial " + (slide.slug || "sage")}
       aria-label="Featured collections"
       aria-roledescription="carousel"
       onTouchStart={(e) => {
@@ -528,7 +545,10 @@ function Feature() {
             {look && (
               <Link to={path(look)} className="lookLink">
                 <Photo p={look} />
-                <span>View the look</span>
+                <span>
+                  <small>Shop the look</small>
+                  {look.name}
+                </span>
                 <Icon name="diagonal" />
               </Link>
             )}
@@ -796,6 +816,24 @@ export function matchesCategory(c, term) {
     term.trim().toLowerCase(),
   );
 }
+export function matchesProduct(p, categories, query) {
+  const category = categories.find((c) => c.id === p.category_id);
+  const terms = query.toLowerCase().trim().split(/\s+/);
+  const title = p.name.toLowerCase();
+  const options = terms.filter(
+    (t) => !title.includes(t) && !(category && matchesCategory(category, t)),
+  );
+  return (
+    !options.length ||
+    p.sizes?.some((value) => {
+      const { fit, size, cup, colour } = variant(value);
+      const words = [fit, size, cup, ...colour.split(" ")].map((w) =>
+        w.toLowerCase(),
+      );
+      return options.every((t) => words.includes(t));
+    })
+  );
+}
 function Shop() {
   const { products, categories } = useShop();
   const [q, set] = useSearchParams();
@@ -911,8 +949,7 @@ function Shop() {
         );
       }) &&
       (!available || p.in_stock) &&
-      (p.name.toLowerCase().includes(term) ||
-        groups.some((c) => c.id === p.category_id)),
+      matchesProduct(p, categories, term),
   );
   if (sort)
     rows.sort((a, b) => (price(a) - price(b)) * (sort === "low" ? 1 : -1));
@@ -924,7 +961,9 @@ function Shop() {
       <Meta title={cat?.name || department || "Shop all"} />
       <div className="catalogueHead">
         <div className="row">
-          <h1>{cat?.name || department || "Shop all"}</h1>
+          <h1>
+            {term ? "Search results" : cat?.name || department || "Shop all"}
+          </h1>
           {cat && <Favorite item={cat} category />}
         </div>
       </div>
@@ -1058,6 +1097,7 @@ function Shop() {
       </div>
       <Cards
         colour={colour}
+        term={term}
         rows={rows.slice((page - 1) * limit, page * limit)}
       />
       {pages > 1 && (
@@ -1195,16 +1235,31 @@ function Colours({ p }) {
 }
 function Product({ quick, initialColour }) {
   const { slug } = useParams(),
-    { products, cart, save, settings } = useShop(),
+    { products, categories, cart, save, settings } = useShop(),
     nav = useNavigate();
   const p = quick || products.find((p) => p.slug === slug);
   const sizesRef = useRef(null);
-  const [selected, setSelected] = useState(
-      initialColour ? { colour: initialColour } : {},
+  const route = useLocation();
+  const requested = quick ? initialColour : route.state?.colour;
+  const [selected, setSelected] = useState(() =>
+      requested && p?.sizes.some((v) => variant(v).colour === requested)
+        ? { colour: requested }
+        : {},
     ),
     [n, N] = useState(1),
     [msg, M] = useState("");
   if (!p) return <Missing />;
+  const category = categories.find((c) => c.id === p.category_id);
+  const related = quick
+    ? []
+    : products
+        .filter((other) => other.id !== p.id && other.in_stock)
+        .sort(
+          (a, b) =>
+            Number(b.category_id === p.category_id) -
+            Number(a.category_id === p.category_id),
+        )
+        .slice(0, 4);
   const { rows, fields } = dimensions(p.sizes);
   const size = rows.find((row) =>
     fields.every((f) => selected[f.key] === row[f.key]),
@@ -1246,130 +1301,164 @@ function Product({ quick, initialColour }) {
     else M("Added to cart.");
   }
   return (
-    <section className="wrap detail">
+    <>
       {!quick && (
-        <>
-          <Meta title={p.name} desc={p.description} />
-          <Helmet>
-            <meta property="og:title" content={p.name + " | AA Garments"} />
-            <meta property="og:type" content="product" />
-            <meta property="og:description" content={p.description || p.name} />
-            <meta property="og:url" content={location.href.split("?")[0]} />
-            {p.images[0] && (
-              <meta
-                property="og:image"
-                content={new URL(asset(p.images[0]), location.href).href}
-              />
-            )}
-          </Helmet>
-        </>
+        <nav aria-label="Breadcrumb" className="wrap crumbs">
+          <Link to="/">Home</Link>
+          <Link to="/shop">Shop</Link>
+          {category && <Link to={shop(category)}>{category.name}</Link>}
+          <span aria-current="page">{p.name}</span>
+        </nav>
       )}
-      {quick ? (
-        <Photo p={withColour(p, selected.colour)} />
-      ) : (
-        <Gallery p={withColour(p, selected.colour)} />
-      )}
-      <div>
-        {quick ? (
-          <Link className="fullStyle" to={path(p)}>
-            View full details <Icon name="diagonal" />
-          </Link>
-        ) : (
-          <Link to="/shop">← All styles</Link>
-        )}
-        <div className="row">
-          {quick ? <h2>{p.name}</h2> : <h1>{p.name}</h1>}
-          <Favorite item={p} />
-        </div>
-        <Price p={p} />
-        {!quick && <p className="my-5 whitespace-pre-line">{p.description}</p>}
-        {p.in_stock && p.sizes?.length ? (
+      <section className="wrap detail">
+        {!quick && (
           <>
-            <FitGuide
-              bra={fields.some((f) => f.key === "cup")}
-              to={"/inquiry?style=" + encodeURIComponent(p.slug)}
-            />
-            <div ref={sizesRef} className="variants">
-              {fields.map((f, index) => (
-                <fieldset key={f.key} data-option={f.key}>
-                  <legend>
-                    {f.label} <span>{selected[f.key]}</span>
-                  </legend>
-                  <div>
-                    {f.values.map((value) => {
-                      const possible = rows.some(
-                        (row) =>
-                          row[f.key] === value &&
-                          fields
-                            .slice(0, index)
-                            .every(
-                              (prev) =>
-                                !selected[prev.key] ||
-                                selected[prev.key] === row[prev.key],
-                            ),
-                      );
-                      return (
-                        <button
-                          type="button"
-                          disabled={!possible}
-                          key={value}
-                          className={
-                            f.key === "colour" ? "colourOption" : "size"
-                          }
-                          aria-pressed={selected[f.key] === value}
-                          onClick={() => pick(f, value)}
-                        >
-                          {f.key === "colour" && <Swatch name={value} />}
-                          {value}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-              ))}
-            </div>
-            {size && (
-              <p className="picked" role="status">
-                Selected <strong>{size}</strong>
-              </p>
-            )}
-            <strong>Quantity</strong>
-            <Qty n={n} set={N} />
-            <button className="btn w-full mt-5" onClick={() => add(false)}>
-              Add to cart
-            </button>
-            <button
-              className="btn outlineBtn w-full mt-3"
-              onClick={() => add(true)}
-            >
-              Buy now
-            </button>
-            <p role="status" className="my-3">
-              {msg}{" "}
-              {msg === "Added to cart." && (
-                <Link className="underline" to="/cart">
-                  View cart
-                </Link>
+            <Meta title={p.name} desc={p.description} />
+            <Helmet>
+              <meta property="og:title" content={p.name + " | AA Garments"} />
+              <meta property="og:type" content="product" />
+              <meta
+                property="og:description"
+                content={p.description || p.name}
+              />
+              <meta property="og:url" content={location.href.split("?")[0]} />
+              {p.images[0] && (
+                <meta
+                  property="og:image"
+                  content={new URL(asset(p.images[0]), location.href).href}
+                />
               )}
-            </p>
+            </Helmet>
           </>
-        ) : (
-          <p>Sold out</p>
         )}
-        {quick ? null : whatsapp(settings, p) ? (
-          <a className="underline" href={whatsapp(settings, p)}>
-            Ask on WhatsApp
-          </a>
+        {quick ? (
+          <Photo p={withColour(p, selected.colour)} />
         ) : (
-          <Link
-            className="underline"
-            to={"/inquiry?style=" + encodeURIComponent(p.slug)}
-          >
-            Ask about this style
-          </Link>
+          <Gallery p={withColour(p, selected.colour)} />
         )}
-      </div>
-    </section>
+        <div>
+          {quick ? (
+            <Link
+              className="fullStyle"
+              to={path(p)}
+              state={{ colour: selected.colour }}
+            >
+              View full details <Icon name="diagonal" />
+            </Link>
+          ) : (
+            <span className="detailLabel">
+              {category?.name || "AA Garments"}
+            </span>
+          )}
+          <div className="row">
+            {quick ? <h2>{p.name}</h2> : <h1>{p.name}</h1>}
+            <Favorite item={p} />
+          </div>
+          <Price p={p} />
+          {!quick && (
+            <p className="my-5 whitespace-pre-line">{p.description}</p>
+          )}
+          {p.in_stock && p.sizes?.length ? (
+            <>
+              <FitGuide
+                bra={fields.some((f) => f.key === "cup")}
+                to={"/inquiry?style=" + encodeURIComponent(p.slug)}
+              />
+              <div ref={sizesRef} className="variants">
+                {fields.map((f, index) => (
+                  <fieldset key={f.key} data-option={f.key}>
+                    <legend>
+                      {f.label} <span>{selected[f.key]}</span>
+                    </legend>
+                    <div>
+                      {f.values.map((value) => {
+                        const possible = rows.some(
+                          (row) =>
+                            row[f.key] === value &&
+                            fields
+                              .slice(0, index)
+                              .every(
+                                (prev) =>
+                                  !selected[prev.key] ||
+                                  selected[prev.key] === row[prev.key],
+                              ),
+                        );
+                        return (
+                          <button
+                            type="button"
+                            disabled={!possible}
+                            key={value}
+                            className={
+                              f.key === "colour" ? "colourOption" : "size"
+                            }
+                            aria-pressed={selected[f.key] === value}
+                            onClick={() => pick(f, value)}
+                          >
+                            {f.key === "colour" && <Swatch name={value} />}
+                            {value}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                ))}
+              </div>
+              {size && (
+                <p className="picked" role="status">
+                  Selected <strong>{size}</strong>
+                </p>
+              )}
+              <strong>Quantity</strong>
+              <Qty n={n} set={N} />
+              <button className="btn w-full mt-5" onClick={() => add(false)}>
+                Add to cart
+              </button>
+              <button
+                className="btn outlineBtn w-full mt-3"
+                onClick={() => add(true)}
+              >
+                Buy now
+              </button>
+              <p role="status" className="my-3">
+                {msg}{" "}
+                {msg === "Added to cart." && (
+                  <Link className="underline" to="/cart">
+                    View cart
+                  </Link>
+                )}
+              </p>
+            </>
+          ) : (
+            <p>Sold out</p>
+          )}
+          {quick ? null : whatsapp(settings, p) ? (
+            <a className="underline" href={whatsapp(settings, p)}>
+              Ask on WhatsApp
+            </a>
+          ) : (
+            <Link
+              className="underline"
+              to={"/inquiry?style=" + encodeURIComponent(p.slug)}
+            >
+              Ask about this style
+            </Link>
+          )}
+        </div>
+      </section>
+      {!!related.length && (
+        <section className="wrap pairings">
+          <div className="row">
+            <h2>
+              You may also <em>like</em>
+            </h2>
+            <Link className="allLink" to="/shop">
+              Shop all <Icon name="arrow" />
+            </Link>
+          </div>
+          <Cards rows={related} />
+        </section>
+      )}
+    </>
   );
 }
 function Cart() {

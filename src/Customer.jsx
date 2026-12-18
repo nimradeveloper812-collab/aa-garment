@@ -15,7 +15,14 @@ import {
 } from "./lib/orders";
 import "./customer.css";
 
-function Page({ step, title, children, wide = false, privatePage = false }) {
+function Page({
+  art,
+  step,
+  title,
+  children,
+  wide = false,
+  privatePage = false,
+}) {
   const { testMode } = useShop();
   return (
     <section className={"customer wrap " + (wide ? "wide" : "")}>
@@ -26,6 +33,16 @@ function Page({ step, title, children, wide = false, privatePage = false }) {
         </Helmet>
       )}
       {step != null && <OrderSteps step={step} />}
+      {art && (
+        <div className="carePhoto">
+          <img
+            src={
+              (location.protocol === "file:" ? "public/" : "/") + art + ".jpg"
+            }
+            alt=""
+          />
+        </div>
+      )}
       <h1>{title}</h1>
       {testMode && (privatePage || title === "Send an inquiry") && (
         <p className="sample">
@@ -435,7 +452,7 @@ export function Track() {
   const [result, set] = useState(null);
   const { busy, submit, error } = useFormAction();
   return (
-    <Page title="Track order" privatePage>
+    <Page art="edit-2" title="Track order" privatePage>
       <form
         className="box"
         onChange={() => set(null)}
@@ -490,7 +507,7 @@ export function Inquiry() {
   const [done, set] = useState(false);
   const { busy, error, submit } = useFormAction();
   return (
-    <Page title="Send an inquiry">
+    <Page art="edit-1" title="Send an inquiry">
       {done ? (
         <div className="box" role="status">
           <h2>{demo ? "Demo complete" : "Inquiry received"}</h2>
@@ -557,7 +574,10 @@ export function Inquiry() {
 export function Info({ about = false }) {
   const { settings: s } = useShop();
   return (
-    <Page title={about ? "About AA Garments" : "Contact us"}>
+    <Page
+      art={about ? "sage" : "edit-0"}
+      title={about ? "About AA Garments" : "Contact us"}
+    >
       <section className="box">
         {about ? (
           <>

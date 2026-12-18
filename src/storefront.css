@@ -1,0 +1,362 @@
+/* Seasonal campaign */
+main .campaign.editorial {
+  background: #ebeee3;
+  color: #24392e;
+}
+main .editorial.pjs {
+  background: #f6e8e2;
+}
+main .editorial.lingerie {
+  background: #f0e4df;
+}
+main .campaign.editorial:before {
+  display: none;
+}
+main .campaign.editorial > img {
+  width: 53%;
+  height: 100%;
+  object-position: 70% 36%;
+  mask-image: none;
+}
+main .campaign.editorial:is(.pjs, .lingerie) > img {
+  object-position: 50% 38%;
+}
+main .editorial > div {
+  min-height: clamp(475px, 42vw, 760px);
+  padding: 4vw 0 100px 5%;
+}
+main .editorial h1 {
+  font-size: clamp(48px, 6.4vw, 124px);
+  line-height: 0.94;
+  letter-spacing: -0.055em;
+  margin: 22px 0;
+}
+main .editorial em {
+  color: #617251;
+}
+main .editorial .label {
+  color: #41583f;
+  letter-spacing: 0.19em;
+}
+main .editorial p {
+  color: #445342;
+  max-width: min(36vw, 370px);
+  text-shadow: none;
+}
+main .editorial .btn {
+  background: #273d30;
+  color: white;
+  gap: 22px;
+}
+main .editorial .btn:hover {
+  background: #415c43;
+  color: white;
+}
+main .editorial .guideJump {
+  color: #283c2d;
+}
+main .editorial .pager {
+  left: 5%;
+  right: 3%;
+  bottom: 28px;
+}
+main .editorial .slideArrows button {
+  border-color: #869583;
+  background: transparent;
+  color: inherit;
+}
+main .editorial .slideArrows button:hover {
+  background: #d6decd;
+}
+main .editorial .progressLine {
+  background: #bcc6b4;
+}
+main .editorial [aria-pressed="true"] .progressLine {
+  background: #25382d;
+}
+main .editorial :focus-visible {
+  outline-color: #527343;
+}
+main .editorial .lookLink {
+  background: #fffcf4ee;
+  color: #233728;
+  border: 0;
+  box-shadow: 0 4px 25px #261f111c;
+  font-weight: 600;
+}
+main .editorial .lookLink small {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+main .editorial .lookLink:hover {
+  background: white;
+}
+main .editorial .lookLink img {
+  width: 52px;
+  height: 52px;
+}
+@media (max-width: 1000px) {
+  main .editorial .btn {
+    padding-inline: 16px;
+    gap: 12px;
+  }
+  main .editorial .heroLinks {
+    gap: 16px;
+  }
+  main .editorial .pager {
+    gap: 14px;
+  }
+  main .editorial .segments > span {
+    display: none;
+  }
+  main .editorial .label {
+    font-size: 10px;
+  }
+}
+@media (max-width: 760px) {
+  main .campaign.editorial > img {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: clamp(232px, 68vw, 365px);
+    object-position: 72% 30%;
+  }
+  main .campaign.editorial > div {
+    padding: 24px 5% 70px;
+    min-height: 0;
+  }
+  main .editorial h1 {
+    font-size: clamp(44px, 11.9vw, 64px);
+    margin: 14px 0;
+  }
+  main .editorial p {
+    max-width: 34ch;
+    margin: 0 0 16px;
+    font-size: 14px;
+  }
+  main .editorial .pager {
+    bottom: 12px;
+    right: 5%;
+    gap: 16px;
+  }
+  main .editorial .segments > span {
+    display: block;
+  }
+  main .editorial .lookLink {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    right: 0;
+    display: flex;
+    gap: 8px;
+    border-radius: 4px;
+    padding: 5px 10px 5px 5px;
+    font-size: 12px;
+  }
+  main .editorial .lookLink span {
+    clip-path: none;
+    position: static;
+    width: auto;
+    height: auto;
+  }
+  main .editorial .lookLink img {
+    width: 37px;
+    height: 37px;
+    border-radius: 2px;
+  }
+  main .editorial .lookLink svg {
+    display: none;
+  }
+  main .editorial .lookLink small {
+    font-size: 9px;
+  }
+  main .editorial .pager {
+    position: static;
+    margin-top: 14px;
+  }
+  main .campaign.editorial > div {
+    position: relative;
+    padding-bottom: 12px;
+  }
+  main .editorial .lookLink {
+    bottom: calc(100% + 10px);
+    right: 5%;
+  }
+}
+@media (max-width: 365px) {
+  main .editorial .segments > span {
+    display: none;
+  }
+}
+/* Shopping and navigation */
+#root .masthead nav a:hover,
+.masthead .trackingLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+#root .searchPrice {
+  display: block;
+  color: #526048;
+  font: 500 14px/1.6 var(--font-sans);
+}
+#root .savedIntro {
+  margin: 20px auto 28px;
+  max-width: 490px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  background: #f0f2e9;
+  text-align: left;
+  padding: 20px;
+  font-size: 15px;
+}
+.savedIntro svg {
+  flex: none;
+}
+#root .crumbs {
+  max-width: 1280px;
+  gap: 10px;
+  margin: 28px auto;
+  flex-wrap: wrap;
+  color: #596351;
+  font-size: 14px;
+  display: flex;
+}
+.crumbs a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.crumbs a:after {
+  content: "/";
+  display: inline-block;
+  margin-left: 10px;
+  color: #939c8e;
+}
+.crumbs span {
+  color: #233727;
+}
+.crumbs + .detail {
+  margin-top: 0;
+}
+.detailLabel,
+.footgrid strong {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+}
+.detailLabel {
+  display: block;
+  margin-bottom: 10px;
+  color: #616e52;
+}
+#root .detail .row h1 {
+  line-height: 1.04;
+  margin: 0 0 10px;
+}
+#root .detail .fit {
+  border-color: #d9dfd3;
+}
+#root .pairings {
+  border-top: 1px solid #dbe1d5;
+  padding-top: 40px;
+  max-width: 1280px;
+}
+.pairings > .row {
+  margin-bottom: 24px;
+  gap: 16px;
+}
+.pairings h2 {
+  font-size: clamp(30px, 3.5vw, 60px);
+  line-height: 1;
+  margin: 0;
+}
+.pairings em {
+  color: #647552;
+}
+#root .styleCard .badge {
+  background: #283d30;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-radius: 3px;
+  padding: 5px 10px;
+}
+#root .styleCard .styleName {
+  line-height: 1.14;
+}
+#root .styleCard .price del {
+  margin-left: 4px;
+  color: #69675e;
+}
+#root .footerEnd {
+  display: flex;
+  justify-content: end;
+}
+.footerEnd button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.footerEnd svg {
+  transform: rotate(-90deg);
+  width: 18px;
+}
+#root footer .legal {
+  margin-top: 6px;
+}
+#root .footgrid p {
+  line-height: 1.75;
+  color: #dbdece;
+}
+#root .footgrid strong {
+  color: #e0d6b9;
+}
+#root .footgrid a:focus-visible,
+.footerEnd button:focus-visible {
+  outline-color: white;
+}
+@media (max-width: 600px) {
+  #root .crumbs {
+    font-size: 13px;
+    margin: 18px auto;
+    gap: 7px;
+  }
+  .crumbs a:after {
+    margin-left: 7px;
+  }
+  .crumbs span {
+    display: none;
+  }
+  .crumbs a:last-of-type:after {
+    display: none;
+  }
+  .pairings > .row .allLink {
+    white-space: nowrap;
+  }
+  .pairings > .row .allLink svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quickShop[open],
+  .browse[open] {
+    animation: enterPanel 0.22s ease-out;
+  }
+  @keyframes enterPanel {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

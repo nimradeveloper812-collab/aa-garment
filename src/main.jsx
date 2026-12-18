@@ -4,6 +4,7 @@ import { BrowserRouter, HashRouter, Routes, Route } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import App from "./App";
 import "./styles.css";
+import "./storefront.css";
 
 const Router = location.protocol === "file:" ? HashRouter : BrowserRouter;
 const Admin = React.lazy(() => import("./admin/Admin"));

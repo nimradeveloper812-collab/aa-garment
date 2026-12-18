@@ -7,12 +7,15 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { catalog, storefront, price, whatsapp } from "./lib/catalog";
+import { catalog, storefront, price, whatsapp, money } from "./lib/catalog";
 import {
   Context,
   CategoryPhoto,
   Photo,
   matchesCategory,
+  matchesProduct,
+  searchedColour,
+  withColour,
   Home,
   Saved,
   Shop,
@@ -44,13 +47,7 @@ function BrowsePanel({ mode, close, categories, products, helpLinks }) {
   const query = term.trim().toLowerCase();
   const matches = categories.filter((c) => matchesCategory(c, query));
   const styles = query
-    ? products
-        .filter(
-          (p) =>
-            p.name.toLowerCase().includes(query) ||
-            matches.some((c) => c.id === p.category_id),
-        )
-        .slice(0, 4)
+    ? products.filter((p) => matchesProduct(p, categories, query)).slice(0, 4)
     : [];
   useEffect(() => {
     const node = dialog.current;
@@ -93,7 +90,7 @@ function BrowsePanel({ mode, close, categories, products, helpLinks }) {
             <input
               type="search"
               name="term"
-              placeholder="Search styles or collections"
+              placeholder="Try black bra 34C or satin"
               aria-label="Search products"
               value={term}
               onChange={(e) => setTerm(e.target.value)}
@@ -107,9 +104,16 @@ function BrowsePanel({ mode, close, categories, products, helpLinks }) {
           <>
             <span className="label">Styles</span>
             {styles.map((p) => (
-              <Link key={p.id} to={"/product/" + encodeURIComponent(p.slug)}>
-                <Photo p={p} />
-                <span>{p.name}</span>
+              <Link
+                key={p.id}
+                state={{ colour: searchedColour(p, query) }}
+                to={"/product/" + encodeURIComponent(p.slug)}
+              >
+                <Photo p={withColour(p, searchedColour(p, query))} />
+                <span>
+                  {p.name}
+                  <small className="searchPrice">{money(price(p))}</small>
+                </span>
                 <Icon name="arrow" />
               </Link>
             ))}
@@ -464,6 +468,18 @@ export default function App() {
               ) : null,
             )}
           </div>
+        </div>
+        <div className="footerEnd">
+          <button
+            onClick={() => {
+              document
+                .querySelector(".masthead .brand")
+                ?.focus({ preventScroll: true });
+              window.scrollTo(0, 0);
+            }}
+          >
+            Back to top <Icon name="arrow" />
+          </button>
         </div>
         <div className="row legal">
           © {new Date().getFullYear()} AA Garments <span>Pakistan · PKR</span>
