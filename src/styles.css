@@ -263,13 +263,14 @@ footer {
   width: 56px;
   height: 56px;
   z-index: 5;
-  background: var(--wine);
+  background: #25d366;
   border: 2px solid white;
-  box-shadow: 0 4px 16px #3c102439;
+  box-shadow: 0 4px 16px #075e5438;
 }
 .wa:hover,
 .wa:focus-visible {
-  background: #44132f;
+  background: #128c7e;
+  outline-color: #075e54;
 }
 @media (prefers-reduced-motion: no-preference) {
   .wa::before {
@@ -277,7 +278,7 @@ footer {
     position: absolute;
     inset: -2px;
     border-radius: inherit;
-    border: 2px solid #9b4265;
+    border: 2px solid #25d366;
     pointer-events: none;
     animation: chatPulse 2.2s ease-out 2 forwards;
   }
