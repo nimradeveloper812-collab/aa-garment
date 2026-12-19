@@ -1,5 +1,4 @@
-import { useState, useEffect, useRef } from "react";
-import { Checkout, Success, Track, Inquiry, Info } from "./Customer";
+import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import {
   Link,
   Routes,
@@ -140,6 +139,15 @@ function BrowsePanel({ mode, close, categories, products, helpLinks }) {
     </dialog>
   );
 }
+// Load checkout and support forms only when the customer opens one.
+const customerPage = (name) =>
+  lazy(() => import("./Customer").then((pages) => ({ default: pages[name] })));
+const Checkout = customerPage("Checkout");
+const Success = customerPage("Success");
+const Track = customerPage("Track");
+const Inquiry = customerPage("Inquiry");
+const Info = customerPage("Info");
+
 export default function App() {
   const [cart, setCart] = useState([]),
     [data, D] = useState(null),
@@ -412,23 +420,31 @@ export default function App() {
         ))}
       </nav>
       <main id="content" tabIndex={-1} ref={main} aria-label="Store content">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/saved" element={<Saved />} />
-          <Route path="/shop" element={<Shop />} />
-          <Route
-            path="/product/:slug"
-            element={<Product key={loc.pathname} />}
-          />
-          <Route path="/cart" element={<Cart />} />
-          <Route path="/checkout" element={<Checkout />} />
-          <Route path="/order-success" element={<Success />} />
-          <Route path="/track" element={<Track />} />
-          <Route path="/inquiry" element={<Inquiry />} />
-          <Route path="/contact" element={<Info />} />
-          <Route path="/about" element={<Info about />} />
-          <Route path="*" element={<Missing />} />
-        </Routes>
+        <Suspense
+          fallback={
+            <p className="wrap" role="status">
+              Loading page…
+            </p>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/saved" element={<Saved />} />
+            <Route path="/shop" element={<Shop />} />
+            <Route
+              path="/product/:slug"
+              element={<Product key={loc.pathname} />}
+            />
+            <Route path="/cart" element={<Cart />} />
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/order-success" element={<Success />} />
+            <Route path="/track" element={<Track />} />
+            <Route path="/inquiry" element={<Inquiry />} />
+            <Route path="/contact" element={<Info />} />
+            <Route path="/about" element={<Info about />} />
+            <Route path="*" element={<Missing />} />
+          </Routes>
+        </Suspense>
       </main>
       <footer>
         <div className="footgrid">

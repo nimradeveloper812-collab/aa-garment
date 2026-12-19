@@ -1,3 +1,4 @@
+import { Icon } from "../Store";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -35,7 +36,8 @@ const unique = [
 ].join(",");
 const metrics = [
   ["New orders", "order_status", "new"],
-  ["Check payments", "payment_status", "awaiting_verification"],
+  ["Review payments", "payment_status", "awaiting_verification"],
+  ["To ship", "order_status", "confirmed"],
   ["Shipped", "order_status", "shipped"],
   ["Delivered", "order_status", "delivered"],
   ["New inquiries", "status", "new"],
@@ -45,24 +47,31 @@ function OrderRows({ list }) {
     list.map((o) => (
       <Link key={o.id} className="panel orderRow" to={"/admin/orders/" + o.id}>
         <div>
-          <b>{o.order_number}</b> · {o.customer_name}
+          <b>{o.order_number}</b>
+          <span className="buyer">{o.customer_name}</span>
           <small>
             {o.city} · {stamp(o.created_at)}
           </small>
         </div>
-        <div>
+        <div className="orderAmount">
           <strong>{money(o.total)}</strong>
-          <small>
-            {methods[o.payment_method]} · {nameOf(o.order_status)}
-          </small>
+          <small>{methods[o.payment_method]}</small>
           {o.payment_method !== "cod" && (
             <small>{nameOf(o.payment_status)}</small>
           )}
         </div>
+        <span className={"statePill " + o.order_status}>
+          {nameOf(o.order_status)}
+        </span>
+        <Icon name="arrow" />
       </Link>
     ))
   ) : (
-    <p className="panel">No orders here yet.</p>
+    <div className="panel noOrders">
+      <Icon name="bag" />
+      <b>No orders here yet</b>
+      <small>New orders will appear here when customers check out.</small>
+    </div>
   );
 }
 async function overview() {
@@ -110,7 +119,11 @@ export function Dashboard() {
   return (
     <>
       <div className="tools">
-        <h1>Overview</h1>
+        <h1>Store overview</h1>
+        <Link className="primary" to="/admin/products/new">
+          <Icon name="plus" />
+          Add product
+        </Link>
         <button onClick={reload}>Refresh</button>
       </div>
       <small>
@@ -132,12 +145,25 @@ export function Dashboard() {
                     : "/admin/orders?" + col + "=" + val
                 }
               >
-                {label}
+                <span>
+                  <Icon
+                    name={
+                      ["bag", "search", "layers", "truck", "check", "chat"][i]
+                    }
+                  />
+                  {label}
+                </span>
                 <strong>{data.counts[i]}</strong>
+                <Icon name="diagonal" />
               </Link>
             ))}
           </div>
-          <h2>Latest new orders</h2>
+          <div className="deskHeading">
+            <h2>Latest new orders</h2>
+            <Link to="/admin/orders">
+              All orders <Icon name="arrow" />
+            </Link>
+          </div>
           <OrderRows list={data.list} />
         </>
       )}
@@ -147,6 +173,11 @@ export function Dashboard() {
 export function Orders() {
   const [params, set] = useSearchParams();
   const [search, S] = useState("");
+  const [applied, apply] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => apply(search.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
   const page = Math.max(1, Number(params.get("page")) || 1);
   function update(k, v) {
     const q = new URLSearchParams(params);
@@ -171,8 +202,8 @@ export function Orders() {
           .gte("created_at", d.toISOString())
           .lt("created_at", new Date(d.valueOf() + 86400000).toISOString());
       }
-      if (search.trim()) {
-        const term = search.toUpperCase().replace(/[^A-Z0-9-]/g, "");
+      if (applied) {
+        const term = applied.toUpperCase().replace(/[^A-Z0-9-]/g, "");
         if (!term) return [];
         const phone = term.replace(/-/g, "").replace(/^92/, "0");
         q = q.or(
@@ -181,7 +212,7 @@ export function Orders() {
       }
       return read(q.range((page - 1) * 20, page * 20));
     },
-    JSON.stringify([params.toString(), search]),
+    JSON.stringify([params.toString(), applied]),
   );
   return (
     <>
@@ -189,17 +220,33 @@ export function Orders() {
         <h1>Orders</h1>
         <button onClick={reload}>Refresh</button>
       </div>
-      <div className="panel">
+      <div className="panel filterOrders">
         <div className="tools">
           <button
-            className="primary"
+            aria-pressed={
+              params.get("payment_status") === "awaiting_verification"
+            }
             onClick={() => {
               S("");
               set({ payment_status: "awaiting_verification" });
             }}
           >
-            Waiting for verification
+            Review payments
           </button>
+          {["new", "confirmed", "shipped"].map((status) => (
+            <button
+              key={status}
+              aria-pressed={params.get("order_status") === status}
+              onClick={() =>
+                update(
+                  "order_status",
+                  params.get("order_status") === status ? "" : status,
+                )
+              }
+            >
+              {nameOf(status)}
+            </button>
+          ))}
           <button
             onClick={() => {
               S("");

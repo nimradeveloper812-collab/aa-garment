@@ -17,6 +17,10 @@ const path = (p) => "/product/" + encodeURIComponent(p.slug);
 const asset = (s) =>
   location.protocol === "file:" ? "public/" + s : demo ? "/" + s : s;
 const icons = {
+  tag: "M3 3h8l10 10-8 8L3 11ZM8 8h.1",
+  layers: "M2 7 12 2l10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5",
+  check: "M4 12l5 5L20 6",
+  plus: "M12 4v16M4 12h16",
   sliders:
     "M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
   close: "M5 5l14 14M5 19 19 5",
@@ -757,7 +761,7 @@ function Home() {
         })}
       </nav>
       <Feature />
-      <ShadeLinks />
+      <ShoppingFinder />
       {categories.length > 0 && <CollectionEdit />}
       {products.length > 0 && <Highlights />}
       <ShoppingGuide />
@@ -879,24 +883,139 @@ export function findSelection(p, categories, query = "", filters = {}) {
   }
   return null;
 }
-function ShadeLinks() {
-  const { products } = useShop();
-  const colours = unique(
-    products.flatMap((p) => p.sizes.map((s) => variant(s).colour)),
-  ).filter((c) => palette[c.toLowerCase()]);
-  if (colours.length < 3) return null;
+function ShoppingFinder() {
+  const rail = useRef(null);
+  const { products, categories } = useShop();
+  const [mode, choose] = useState("Colour");
+  const [band, setBand] = useState("");
+  const [cup, setCup] = useState("");
+  const rows = products
+    .filter((p) => p.in_stock)
+    .flatMap((p) => (p.sizes || []).map(variant));
+  const colours = unique(rows.map((v) => v.colour));
+  const sizes = unique(rows.filter((v) => !v.cup).map((v) => v.size));
+  const bands = unique(rows.filter((v) => v.cup).map((v) => v.size));
+  const cups = unique(
+    rows.filter((v) => !band || band === v.size).map((v) => v.cup),
+  );
+  const modes = Object.entries({
+    Colour: colours,
+    Size: sizes,
+    "Bra fit": bands,
+  })
+    .filter(([, v]) => v.length)
+    .map(([k]) => k);
+  const active = modes.includes(mode) ? mode : modes[0];
+  if (!active) return null;
   return (
-    <nav className="shadeLinks" aria-label="Shop by colour">
-      <strong>Shop by colour</strong>
-      <div>
-        {colours.slice(0, 8).map((c) => (
-          <Link key={c} to={"/shop?colour=" + encodeURIComponent(c)}>
-            <Swatch name={c} />
-            {c}
-          </Link>
-        ))}
+    <section className="fitFinder" aria-label="Shop by preference">
+      <div className="finderTabs">
+        <strong>Shop by</strong>
+        <div role="group" aria-label="Choose how to shop">
+          {modes.map((key) => (
+            <button
+              key={key}
+              aria-pressed={active === key}
+              onClick={() => choose(key)}
+            >
+              {key}
+            </button>
+          ))}
+        </div>
       </div>
-    </nav>
+      {active === "Bra fit" ? (
+        <form
+          action=""
+          className="braFinder"
+          onSubmit={(e) => e.preventDefault()}
+        >
+          <select
+            aria-label="Choose band size"
+            value={band}
+            onChange={(e) => {
+              setBand(e.target.value);
+              setCup("");
+            }}
+          >
+            <option value="">Band size</option>
+            {bands.map((b) => (
+              <option key={b}>{b}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Choose cup size"
+            value={cup}
+            onChange={(e) => setCup(e.target.value)}
+          >
+            <option value="">Cup size</option>
+            {cups.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+          <Link
+            className="btn"
+            to={
+              "/shop?" +
+              new URLSearchParams({
+                stock: "yes",
+                ...(band && { size: band }),
+                ...(cup && { cup }),
+                ...(!band &&
+                  !cup &&
+                  categories.some((c) => c.slug === "bras") && {
+                    category: "bras",
+                  }),
+              })
+            }
+          >
+            Shop {band || cup ? band + cup : "bras"} <Icon name="arrow" />
+          </Link>
+        </form>
+      ) : (
+        <nav
+          className="shadeLinks"
+          aria-label={"Shop by " + active.toLowerCase()}
+        >
+          {active === "Colour" && (
+            <button
+              aria-label="Previous colours"
+              onClick={() =>
+                rail.current.scrollBy({ left: -rail.current.clientWidth * 0.8 })
+              }
+            >
+              <Icon name="arrow" />
+            </button>
+          )}
+          <div key={active} ref={rail}>
+            {(active === "Colour" ? colours : sizes).map((c) => (
+              <Link
+                key={c}
+                className={active === "Size" ? "finderSize" : ""}
+                to={
+                  "/shop?stock=yes&" +
+                  active.toLowerCase() +
+                  "=" +
+                  encodeURIComponent(c)
+                }
+              >
+                {active === "Colour" && <Swatch name={c} />}
+                {c}
+              </Link>
+            ))}
+          </div>
+          {active === "Colour" && (
+            <button
+              aria-label="More colours"
+              onClick={() =>
+                rail.current.scrollBy({ left: rail.current.clientWidth * 0.8 })
+              }
+            >
+              <Icon name="arrow" />
+            </button>
+          )}
+        </nav>
+      )}
+    </section>
   );
 }
 function Shop() {
@@ -1373,6 +1492,61 @@ function Colours({ p }) {
     </div>
   ) : null;
 }
+function BagReceipt({ p, size, n, dismiss }) {
+  const { cart, products, settings } = useShop();
+  const ref = useRef(null);
+  const { subtotal } = quote(cart, { products, settings });
+  const count = cart.reduce((sum, x) => sum + x.qty, 0);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="receipt"
+      aria-label="Added to cart"
+      onCancel={dismiss}
+      onClick={(e) => {
+        if (e.target === ref.current) dismiss();
+      }}
+    >
+      <div>
+        <div className="row">
+          <h2>
+            <Icon name="check" />
+            Added to cart
+          </h2>
+          <button aria-label="Close confirmation" onClick={dismiss}>
+            <Icon name="close" />
+          </button>
+        </div>
+        <div className="receiptItem">
+          <Photo p={withColour(p, variant(size).colour)} />
+          <div>
+            <strong>{p.name}</strong>
+            <p>{size}</p>
+            <small>Qty {n}</small>
+          </div>
+          <strong>{money(n * price(p))}</strong>
+        </div>
+        <div className="row">
+          <span>
+            Subtotal ({count} {count === 1 ? "item" : "items"})
+          </span>
+          <strong>{money(subtotal)}</strong>
+        </div>
+        <Link className="btn w-full mt-5" to="/cart">
+          View cart
+        </Link>
+        <button className="w-full" onClick={dismiss}>
+          Continue shopping
+        </button>
+      </div>
+    </dialog>
+  );
+}
 function Product({ quick, initial, editing, close }) {
   const { slug } = useParams(),
     { products, categories, cart, save, settings } = useShop(),
@@ -1469,6 +1643,17 @@ function Product({ quick, initial, editing, close }) {
   }
   return (
     <>
+      {msg === "Added to cart." && (
+        <BagReceipt
+          p={p}
+          size={size}
+          n={n}
+          dismiss={() => {
+            M("");
+            if (quick) close();
+          }}
+        />
+      )}
       {!quick && (
         <nav aria-label="Breadcrumb" className="wrap crumbs">
           <Link to="/">Home</Link>
@@ -1586,17 +1771,11 @@ function Product({ quick, initial, editing, close }) {
                   Buy now
                 </button>
               )}
-              <p
-                role="status"
-                className={msg === "Added to cart." ? "addedMessage" : "my-3"}
-              >
-                {msg}{" "}
-                {msg === "Added to cart." && (
-                  <Link className="underline" to="/cart">
-                    View cart
-                  </Link>
-                )}
-              </p>
+              {msg && msg !== "Added to cart." && (
+                <p role="alert" className="my-3">
+                  {msg}
+                </p>
+              )}
             </>
           ) : (
             <p>Sold out</p>

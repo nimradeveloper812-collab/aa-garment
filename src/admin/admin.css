@@ -402,3 +402,414 @@
     object-position: center 34%;
   }
 }
+@media screen {
+  .owner {
+    --border: #dce2da;
+    --forest: #213d30;
+    background: #f5f6f2;
+    padding-inline: 4%;
+    color: #23392d;
+  }
+  .owner .adminBar {
+    padding-block: 20px;
+  }
+  .owner .adminBar .wordmark {
+    font: 500 30px/1 var(--font-serif);
+    letter-spacing: 0.045em;
+  }
+  .owner .adminBar .wordmark small {
+    font: 600 11px var(--font-sans);
+    letter-spacing: 0.1em;
+    background: #e3e9df;
+    padding: 6px 10px;
+    border-radius: 4px;
+    vertical-align: middle;
+  }
+  .owner .workspace {
+    grid-template-columns: 204px minmax(0, 1fr);
+    gap: 3vw;
+  }
+  .owner .work {
+    min-width: 0;
+  }
+  .owner .work h1 {
+    font: 500 clamp(34px, 3.7vw, 54px)/1 var(--font-serif);
+    color: var(--forest);
+    margin: 0 auto 4px 0;
+  }
+  .owner .work h2 {
+    font: 600 19px/1.35 var(--font-sans);
+    letter-spacing: -0.025em;
+  }
+  .owner .work > .tools:first-child {
+    margin: 0 0 18px;
+  }
+  .owner .adminMenu {
+    background: #fff;
+    padding: 9px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    gap: 4px;
+  }
+  .owner .adminMenu a {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-size: 15px;
+    min-height: 48px;
+    padding: 12px;
+  }
+  .owner .adminMenu a:last-child {
+    border-top: 1px solid var(--border);
+    margin-top: 14px;
+  }
+  .owner .adminMenu svg,
+  .owner .work svg {
+    width: 19px;
+    height: 19px;
+    flex: none;
+  }
+  .owner .work .tools .primary,
+  .owner .deskHeading a,
+  .owner .deskHeading,
+  .owner .metrics span {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .owner .work .panel {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 3px 8px #233c2c04;
+  }
+  .owner .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin: 20px 0 34px;
+  }
+  .owner .metrics a {
+    position: relative;
+    padding: 20px;
+    color: var(--forest);
+    font-size: 14px;
+    font-weight: 550;
+  }
+  .owner .metrics a:first-child {
+    color: #fff;
+    background: var(--forest);
+  }
+  .owner .metrics a:nth-child(2) {
+    background: #f7efdc;
+    border-color: #e5d8b9;
+  }
+  .owner .metrics a:nth-child(3) {
+    background: #e3ebdf;
+    border-color: #cedcc8;
+  }
+  .owner .metrics a > svg {
+    position: absolute;
+    bottom: 22px;
+    right: 18px;
+    opacity: 0.7;
+  }
+  .owner .metrics strong {
+    font: 500 34px/1.1 var(--font-sans);
+    letter-spacing: -0.04em;
+    margin-top: 16px;
+  }
+  .owner .deskHeading {
+    justify-content: space-between;
+    margin: 0 0 14px;
+  }
+  .owner .deskHeading h2 {
+    margin: 0;
+  }
+  .owner .deskHeading a {
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .owner .orderRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 118px 24px;
+    gap: 12px;
+    padding: 16px 20px;
+    margin: 8px 0;
+    font-size: 15px;
+  }
+  .owner .buyer {
+    margin-left: 10px;
+  }
+  .owner .orderRow small {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+  .owner .statePill {
+    background: #e5eae0;
+    border-radius: 18px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    justify-self: start;
+  }
+  .owner .statePill.new {
+    background: #fcf0cc;
+    color: #725015;
+  }
+  .owner .statePill.shipped {
+    background: #e1edf8;
+    color: #284167;
+  }
+  .owner .statePill.cancelled,
+  .owner .statePill.returned {
+    background: #faeae3;
+    color: #832d1e;
+  }
+  .owner .metrics a:hover,
+  .owner .orderRow:hover {
+    border-color: #61795e;
+    box-shadow: 0 5px 12px #1939250a;
+  }
+  .owner .noOrders {
+    text-align: center;
+    padding: 38px 20px;
+  }
+  .owner .noOrders svg {
+    display: block;
+    width: 32px;
+    height: 32px;
+    margin: 0 auto 16px;
+  }
+  .owner .noOrders small {
+    margin-top: 6px;
+  }
+  .owner .inventorySearch {
+    margin: 26px 0;
+  }
+  .owner .inventorySearch .tools,
+  .owner .filterOrders .tools {
+    gap: 6px;
+  }
+  .owner .inventorySearch button,
+  .owner .filterOrders .tools button {
+    font-size: 14px;
+    border-radius: 22px;
+    min-height: 42px;
+  }
+  .owner .productRow {
+    padding: 14px 18px;
+    gap: 14px;
+  }
+  .owner .productRow img {
+    width: 66px;
+    height: 66px;
+    border-radius: 8px;
+  }
+  .owner .productRow .tools {
+    margin-block: 0;
+  }
+  .owner .productRow button[aria-pressed="true"] {
+    color: #244b37;
+    background: #eaf1e7;
+    border-color: #d6e1cf;
+  }
+  .owner .productRow button[aria-pressed="false"] {
+    color: #843821;
+    background: #fff5ec;
+    border-color: #e9cfb9;
+  }
+  .owner .previewLine {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin: 18px 0;
+  }
+  .previewLine img,
+  .previewLine > span {
+    display: grid;
+    place-items: center;
+    width: 96px;
+    height: 112px;
+    object-fit: cover;
+    color: #536655;
+    background: #eef1e7;
+    border-radius: 6px;
+    font-size: 13px;
+    flex: none;
+  }
+  .owner .draftCard details {
+    margin: 16px 0 0;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+  .draftCard summary {
+    cursor: pointer;
+  }
+  .draftCard details div {
+    max-height: 180px;
+    overflow: auto;
+  }
+  .draftCard details span {
+    display: inline-block;
+    margin: 6px 6px 0 0;
+    padding: 5px 9px;
+    background: #eff3ec;
+    font-size: 13px;
+    border-radius: 4px;
+  }
+  .owner .work .optionsTitle {
+    margin-top: 26px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .owner .formActions {
+    position: sticky;
+    z-index: 1;
+    bottom: 0;
+    border-top: 1px solid var(--border);
+    padding: 12px 0;
+    background: #f5f6f2;
+  }
+  .owner .formActions .danger {
+    margin-left: auto;
+  }
+  .owner .filterOrders .fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .owner .filterOrders .fields label:first-child {
+    grid-column: span 2;
+  }
+  @media (max-width: 1000px) {
+    .owner .metrics a {
+      padding: 14px;
+    }
+    .owner .workspace {
+      grid-template-columns: 168px minmax(0, 1fr);
+    }
+    .owner .adminMenu a {
+      font-size: 14px;
+    }
+    .owner .work .orderRow {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      padding: 16px;
+    }
+    .owner .buyer {
+      display: block;
+      margin: 3px 0;
+    }
+    .owner .orderRow > svg {
+      justify-self: end;
+    }
+    .owner .orderAmount {
+      text-align: right;
+    }
+  }
+  @media (max-width: 820px) {
+    .owner .adminBar {
+      padding-block: 12px;
+    }
+    .owner .adminBar .wordmark {
+      font-size: 22px;
+    }
+    .owner .adminBar .wordmark small {
+      font-size: 9px;
+      margin-left: 1px;
+      padding: 4px;
+    }
+    .owner .adminMenu {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: none;
+      border: none;
+      padding: 0;
+      gap: 6px;
+      margin: 16px 0 24px;
+    }
+    .owner .adminMenu a {
+      flex-direction: column;
+      gap: 6px;
+      padding: 9px 2px;
+      font-size: 13px;
+    }
+    .owner .adminMenu a:last-child {
+      margin: 0;
+      flex-direction: row;
+      justify-content: center;
+      min-height: 40px;
+      border: 0;
+    }
+    .owner .work .metrics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .owner .metrics span {
+      font-size: 13px;
+      gap: 5px;
+    }
+    .owner .metrics strong {
+      font-size: 28px;
+      margin-top: 10px;
+    }
+    .owner .metrics a > svg {
+      bottom: 16px;
+      right: 12px;
+      width: 16px;
+    }
+    .owner .work > .tools:first-child h1 {
+      width: 100%;
+      margin-bottom: 6px;
+    }
+    .owner .work .productRow .tools {
+      gap: 6px;
+      flex: 1 0 100%;
+    }
+    .owner .productRow .tools > * {
+      flex: 1;
+      padding-inline: 4px;
+      text-align: center;
+    }
+    .owner .work .productRow > div:first-of-type {
+      flex: 1;
+    }
+    .owner .productRow {
+      padding: 12px;
+    }
+    .owner .formActions {
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+  }
+}
+.owner .work .tools {
+  justify-self: stretch;
+  grid-column: auto;
+}
+.owner .work > .tools:first-child {
+  width: 100%;
+}
+.owner .work .formActions {
+  width: 100%;
+  box-shadow: 0 -10px 12px #f5f6f277;
+}
+.owner .formActions .primary {
+  min-width: 148px;
+}
+.owner .work .saveNotice {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  justify-content: space-between;
+}
+@media (min-width: 1001px) {
+  .editProduct .fields > div:nth-child(2) {
+    position: sticky;
+    top: 12px;
+  }
+}
+@media (max-width: 440px) {
+  .owner .adminBar .wordmark {
+    font-size: 20px;
+  }
+  .owner .formActions button {
+    min-width: 0;
+    flex: 1;
+  }
+}

@@ -1,6 +1,6 @@
 import { bands, cups, combinations, dimensions, list } from "../lib/variants";
 import { useState } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import { api, read, rows, useAction, useData, Input } from "./common";
 import { money, price } from "../lib/catalog";
 const pictures = () => api.storage.from("product-images");
@@ -46,8 +46,18 @@ async function compress(file) {
   }
 }
 export function Products() {
+  const loc = useLocation();
+  const navigate = useNavigate();
   const { data, waiting, reload } = useData(() => rows("products"));
   const [term, T] = useState("");
+  const [scope, show] = useState("All");
+  const views = {
+    All: () => true,
+    Visible: (p) => p.is_active,
+    Hidden: (p) => !p.is_active,
+    "Sold out": (p) => !p.in_stock,
+    "On sale": (p) => p.sale_price != null && p.sale_price < p.price,
+  };
   const { run, busy, message } = useAction();
   function toggle(p, key) {
     run(async () => {
@@ -60,10 +70,22 @@ export function Products() {
           .single(),
       );
       reload();
+      return (
+        p.name +
+        (key === "is_active"
+          ? p.is_active
+            ? " hidden from the shop."
+            : " visible in the shop."
+          : p.in_stock
+            ? " marked sold out."
+            : " back in stock.")
+      );
     });
   }
-  const items = data?.filter((p) =>
-    p.name.toLowerCase().includes(term.trim().toLowerCase()),
+  const items = data?.filter(
+    (p) =>
+      views[scope](p) &&
+      p.name.toLowerCase().includes(term.trim().toLowerCase()),
   );
   return (
     <>
@@ -73,17 +95,59 @@ export function Products() {
           Add product
         </Link>
       </div>
-      <Input
-        title="Find a product"
-        type="search"
-        value={term}
-        onChange={(e) => T(e.target.value)}
-      />
+      {loc.state?.saved && (
+        <p role="status" className="saveNotice">
+          {loc.state.saved}
+          <button
+            onClick={() =>
+              navigate(loc.pathname, { replace: true, state: null })
+            }
+          >
+            Dismiss
+          </button>
+        </p>
+      )}
+      <div className="inventorySearch">
+        <Input
+          title="Find a product"
+          placeholder="Search by name"
+          type="search"
+          value={term}
+          onChange={(e) => T(e.target.value)}
+        />
+        {data && (
+          <div className="tools">
+            {Object.entries(views).map(([key, filter]) => (
+              <button
+                key={key}
+                aria-pressed={scope === key}
+                onClick={() => show(key)}
+              >
+                {key} · {data.filter(filter).length}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       {message}
       {!items ? (
         waiting
       ) : !items.length ? (
-        <p className="panel">No products found.</p>
+        <p className="panel">
+          {data.length
+            ? "No products match this search."
+            : "Add your first product to start building your catalogue."}{" "}
+          {data.length > 0 && (
+            <button
+              onClick={() => {
+                T("");
+                show("All");
+              }}
+            >
+              Clear filters
+            </button>
+          )}
+        </p>
       ) : (
         items.map((p) => (
           <section key={p.id} className="panel productRow">
@@ -92,12 +156,18 @@ export function Products() {
             )}
             <div>
               <strong>{p.name}</strong>
-              <small>{money(price(p))}</small>
+              <small>
+                {money(price(p))} · {p.sizes.length}{" "}
+                {p.sizes.length === 1 ? "option" : "options"}
+              </small>
             </div>
             <div className="tools">
-              <Link to={p.id}>Edit</Link>
+              <Link to={p.id} aria-label={"Edit " + p.name}>
+                Edit
+              </Link>
               <button
                 disabled={busy}
+                aria-label={(p.is_active ? "Hide " : "Show ") + p.name}
                 aria-pressed={p.is_active}
                 onClick={() => toggle(p, "is_active")}
               >
@@ -105,6 +175,9 @@ export function Products() {
               </button>
               <button
                 disabled={busy}
+                aria-label={
+                  (p.in_stock ? "Mark sold out " : "Restock ") + p.name
+                }
                 aria-pressed={p.in_stock}
                 onClick={() => toggle(p, "in_stock")}
               >
@@ -246,6 +319,33 @@ function Edit({ p, cats }) {
   const bra = cats.some(
     (c) => String(c.id) === String(category) && c.slug === "bras",
   );
+  const [draft, setDraft] = useState({
+    name: p.name,
+    price: p.price,
+    sale: p.sale_price,
+    active: p.is_active,
+    stock: p.in_stock ?? true,
+    options: p.sizes || [],
+  });
+  function preview(form) {
+    const f = new FormData(form);
+    let options = [],
+      issue;
+    try {
+      options = optionsFromForm(f);
+    } catch (e) {
+      issue = e.message;
+    }
+    setDraft({
+      name: f.get("name"),
+      price: f.get("price"),
+      sale: f.get("sale_price"),
+      active: f.has("active"),
+      stock: f.has("stock"),
+      options,
+      issue,
+    });
+  }
   const [images, I] = useState(p.images || []),
     [handle, H] = useState(p.slug || ""),
     [manual, M] = useState(!!p.id),
@@ -306,15 +406,33 @@ function Edit({ p, cats }) {
           .select("id")
           .single(),
       );
-      nav("/admin/products", { replace: true });
+      nav("/admin/products", {
+        replace: true,
+        state: {
+          saved:
+            row.name +
+            (row.is_active
+              ? " saved and visible in the shop."
+              : " saved as hidden."),
+        },
+      });
     });
   }
   return (
-    <form onSubmit={save}>
+    <form
+      className="editProduct"
+      onSubmit={save}
+      onChange={(e) => {
+        const form = e.currentTarget;
+        if (e.target.type !== "file")
+          requestAnimationFrame(() => preview(form));
+      }}
+    >
       <h1>{p.id ? "Edit product" : "Add product"}</h1>
       <fieldset disabled={busy}>
         <div className="fields">
           <div className="panel">
+            <h2>Product details</h2>
             <Input
               title="Product name"
               name="name"
@@ -368,13 +486,13 @@ function Edit({ p, cats }) {
               step=".01"
               defaultValue={p.sale_price ?? ""}
             />
-            <Input
-              title="Sizes, separated by commas"
-              name="sizes"
-              placeholder="S, M, L, XL"
-              defaultValue={p.sizes?.join(", ")}
-              required
+            <h2 className="optionsTitle">Sizes & colours</h2>
+            <Sizing
+              key={p.id || String(bra)}
+              values={p.sizes || []}
+              bra={bra}
             />
+            <h2 className="optionsTitle">Store listing</h2>
             <Input
               title="Description"
               type="area"
@@ -398,62 +516,103 @@ function Edit({ p, cats }) {
               Show in shop
             </label>
           </div>
-          <section className="panel">
-            <h2>Product photos</h2>
-            <small>
-              Choose several images. Uploads go to public storage. The first
-              image is the cover.
-            </small>
-            <Input
-              title="Add photos"
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={upload}
-            />
-            {progress && <p role="status">{progress}</p>}
-            {images.map((path, i) => (
-              <div key={path} className="galleryRow">
-                <img alt={"Product photo " + (i + 1)} src={image(path)} />
-                <div className="tools">
-                  {i === 0 ? (
-                    <b>Cover</b>
-                  ) : (
-                    <button type="button" onClick={() => move(i, 0)}>
-                      Set cover
-                    </button>
+          <div>
+            <section className="panel draftCard">
+              <h2>Listing preview</h2>
+              <div className="previewLine">
+                {images[0] ? (
+                  <img src={image(images[0])} alt="Cover" />
+                ) : (
+                  <span>Cover photo</span>
+                )}
+                <div>
+                  <strong>{draft.name || "Product name"}</strong>
+                  <small>
+                    {cats.find((c) => String(c.id) === String(category))
+                      ?.name || "Choose a category"}
+                  </small>
+                  {Number(draft.price) > 0 && (
+                    <p>
+                      {money(Number(draft.sale || draft.price))}{" "}
+                      {draft.sale && <del>{money(Number(draft.price))}</del>}
+                    </p>
                   )}
-                  {i > 0 && (
-                    <button
-                      type="button"
-                      aria-label="Move earlier"
-                      onClick={() => move(i, i - 1)}
-                    >
-                      ↑
-                    </button>
-                  )}
-                  {i < images.length - 1 && (
-                    <button
-                      type="button"
-                      aria-label="Move later"
-                      onClick={() => move(i, i + 1)}
-                    >
-                      ↓
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => I(images.filter((x) => x !== path))}
-                  >
-                    Remove
-                  </button>
                 </div>
               </div>
-            ))}
-          </section>
+              <small>
+                {draft.active ? "Visible in shop" : "Hidden from shop"} ·{" "}
+                {draft.stock ? "In stock" : "Sold out"}
+              </small>
+              {draft.issue ? (
+                <p>{draft.issue}</p>
+              ) : (
+                <details>
+                  <summary>{draft.options.length} buying options</summary>
+                  <div>
+                    {draft.options.map((v) => (
+                      <span key={v}>{v}</span>
+                    ))}
+                  </div>
+                </details>
+              )}
+            </section>
+            <section className="panel">
+              <h2>Product photos</h2>
+              <small>
+                Choose several images. Uploads go to public storage. The first
+                image is the cover.
+              </small>
+              <Input
+                title="Add photos"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={upload}
+              />
+              {progress && <p role="status">{progress}</p>}
+              {images.map((path, i) => (
+                <div key={path} className="galleryRow">
+                  <img alt={"Product photo " + (i + 1)} src={image(path)} />
+                  <div className="tools">
+                    {i === 0 ? (
+                      <b>Cover</b>
+                    ) : (
+                      <button type="button" onClick={() => move(i, 0)}>
+                        Set cover
+                      </button>
+                    )}
+                    {i > 0 && (
+                      <button
+                        type="button"
+                        aria-label="Move earlier"
+                        onClick={() => move(i, i - 1)}
+                      >
+                        ↑
+                      </button>
+                    )}
+                    {i < images.length - 1 && (
+                      <button
+                        type="button"
+                        aria-label="Move later"
+                        onClick={() => move(i, i + 1)}
+                      >
+                        ↓
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => I(images.filter((x) => x !== path))}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </section>
+          </div>
         </div>
         {message}
-        <div className="tools">
+        <div className="tools formActions">
           <button className="primary">
             {busy ? "Working…" : "Save product"}
           </button>

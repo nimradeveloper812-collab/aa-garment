@@ -1,3 +1,4 @@
+import { Icon } from "../Store";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -6,6 +7,7 @@ import { Dashboard, Orders, Order } from "./Orders";
 import { Products, ProductForm, Categories } from "./Products";
 import { Settings, Inquiries } from "./Settings";
 import "./admin.css";
+const sectionIcons = ["grid", "bag", "tag", "layers", "chat", "sliders"];
 const sections = [
   "Overview",
   "Orders",
@@ -128,6 +130,9 @@ export default function Admin() {
       set("error");
     }
   }
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [loc.pathname]);
   const title =
     sections.find((x) =>
       loc.pathname.startsWith("/admin/" + x.toLowerCase()),
@@ -169,19 +174,22 @@ export default function Admin() {
             <button onClick={logout}>Sign out</button>
           </div>
           <div className="workspace">
-            <div className="adminMenu noPrint">
+            <aside className="adminMenu noPrint" aria-label="Store management">
               {sections.map((x, i) => (
                 <NavLink
                   end={!i}
                   key={x}
                   to={i ? "/admin/" + x.toLowerCase() : "/admin"}
                 >
-                  {x}
+                  <Icon name={sectionIcons[i]} /> {x}
                 </NavLink>
               ))}
-              <Link to="/">View store ↗</Link>
-            </div>
-            <div className="work" key={loc.pathname}>
+              <Link to="/">
+                <Icon name="diagonal" />
+                View store
+              </Link>
+            </aside>
+            <main className="work" key={loc.pathname}>
               <Routes>
                 <Route index element={<Dashboard />} />
                 <Route path="orders" element={<Orders />} />
@@ -197,7 +205,7 @@ export default function Admin() {
                   element={<Link to="/admin">Return to overview</Link>}
                 />
               </Routes>
-            </div>
+            </main>
           </div>
         </>
       )}
