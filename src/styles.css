@@ -7,10 +7,10 @@
   --font-sans: "DM Sans Variable", Arial, sans-serif;
 }
 :root {
-  --wine: #293a30;
-  --soft: #eef0e8;
+  --wine: #612342;
+  --soft: #f9edf0;
   color: #362429;
-  background: #fffcf9;
+  background: #fff8f9;
 }
 body {
   font-size: 16px;
@@ -52,7 +52,7 @@ nav,
 header {
   height: 82px;
   padding: 0 5%;
-  background: #fffcf9;
+  background: #fff8f9;
   border-bottom: 1px solid #eddeda;
 }
 .brand,
@@ -157,7 +157,7 @@ h1 {
   min-height: 50px;
 }
 .btn:hover {
-  background: #15271b;
+  background: #2c1022;
   color: white;
 }
 .outlineBtn {
@@ -262,7 +262,7 @@ footer {
   border-radius: 50%;
   width: 55px;
   height: 55px;
-  background: #127752;
+  background: #67304d;
 }
 @media (max-width: 950px) {
   nav {
@@ -349,7 +349,7 @@ footer {
   stroke-width: 1.15;
 }
 header {
-  color: #2c352e;
+  color: #412137;
 }
 nav {
   font-size: clamp(14px, 1.05vw, 18px);
@@ -417,7 +417,7 @@ nav {
   border: 1px solid #d9b9bc;
   border-radius: 50%;
   color: var(--wine);
-  background: #fffcf9;
+  background: #fff8f9;
 }
 .arrows button:hover,
 .favorite:hover {
@@ -665,7 +665,7 @@ footer {
   }
 }
 .browse {
-  background: #fffcf9;
+  background: #fff8f9;
   color: #472837;
   max-height: 100dvh;
   max-width: 100vw;
@@ -767,12 +767,12 @@ body:has(.browse[open]) {
 
 /* Storefront */
 :root {
-  --paper: #fdfbf6;
+  --paper: #fffbfa;
   background: var(--paper);
 }
 body:has(.masthead) {
   font-family: var(--font-sans);
-  color: #272d27;
+  color: #412137;
 }
 .masthead ~ main :is(h1, h2, h3),
 .browse h2,
@@ -783,7 +783,7 @@ body:has(.masthead) {
   letter-spacing: -0.035em;
 }
 .strip {
-  background: #283a30;
+  background: #481b34;
   color: #ffefe7;
   height: 33px;
   letter-spacing: 0.075em;
@@ -795,7 +795,7 @@ body:has(.masthead) {
   height: 84px;
   padding-inline: 4.6%;
   background: var(--paper);
-  color: #262f25;
+  color: #412137;
 }
 .masthead nav {
   grid-column: 1;
@@ -840,13 +840,13 @@ body:has(.masthead) {
 }
 .tools a:hover,
 .browseLink:hover {
-  color: #546746;
+  color: #705364;
 }
 .campaign {
   position: relative;
   isolation: isolate;
   background: #442021;
-  color: #fffbf2;
+  color: #fff8f9;
   overflow: hidden;
 }
 .campaign.pjs {
@@ -925,7 +925,7 @@ body:has(.masthead) {
 }
 .campaign .btn {
   background: var(--paper);
-  color: #29382b;
+  color: #412137;
   gap: 28px;
   min-height: 52px;
 }
@@ -998,7 +998,7 @@ body:has(.masthead) {
 }
 .railTitle em,
 .storyWords em {
-  color: #697352;
+  color: #705364;
 }
 .allLink {
   border-bottom: 1px solid currentColor;
@@ -1049,7 +1049,7 @@ body:has(.masthead) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
-  background: #efede4;
+  background: #f5e7ed;
   padding: 5% 8%;
   gap: 9%;
 }
@@ -1084,7 +1084,7 @@ body:has(.masthead) {
   letter-spacing: 0;
 }
 footer {
-  background: #202e26;
+  background: #321426;
   color: #f8eae0;
 }
 footer .brand,
@@ -1451,7 +1451,7 @@ footer .footlinks a {
   font-size: 17px;
 }
 .panelBody a:hover {
-  background: #f1f1eb;
+  background: #fbf0f3;
 }
 .panelBody .label {
   margin: 20px 0 8px;
@@ -1466,12 +1466,12 @@ footer .footlinks a {
   font-size: clamp(34px, 3.3vw, 56px);
 }
 .moreCollections em {
-  color: #697352;
+  color: #705364;
 }
 .styleName {
   font: 500 clamp(21px, 1.75vw, 32px)/1.15 var(--font-serif);
   margin: 14px 0 7px;
-  color: #2c352e;
+  color: #412137;
 }
 .caption {
   text-align: left;
@@ -1524,11 +1524,11 @@ footer .footlinks a {
   text-shadow: 0 1px 5px #361923;
 }
 .campaign .slideArrows button {
-  background: #20271955;
+  background: #41213755;
   border-color: #fff;
 }
 .campaign .slideArrows button:hover {
-  background: #273727;
+  background: #412137;
 }
 .campaign p {
   font-size: clamp(16px, 1.18vw, 23px);
@@ -1559,7 +1559,7 @@ footer .footlinks a {
     justify-content: space-evenly;
     gap: 0;
     padding: 4px 3px max(4px, env(safe-area-inset-bottom));
-    background: #fdfbf6;
+    background: #fffbfa;
     border-top: 1px solid #e4d7d1;
     box-shadow: 0 -3px 22px #4523350d;
   }
@@ -1574,7 +1574,7 @@ footer .footlinks a {
     min-height: 54px;
     font-size: 12px;
     font-weight: 500;
-    color: #41493f;
+    color: #662240;
     padding: 4px 0;
     border-radius: 7px;
   }
@@ -1583,8 +1583,8 @@ footer .footlinks a {
     height: 22px;
   }
   .quickNav a[aria-current] {
-    color: #273e2d;
-    background: #e9ede3;
+    color: #412137;
+    background: #f5e7ed;
     font-weight: 700;
   }
   .quickNav b {
@@ -1593,7 +1593,7 @@ footer .footlinks a {
     left: 54%;
     font-size: 11px;
     padding: 1px 5px;
-    background: #30412e;
+    background: #662240;
     border-radius: 14px;
     color: white;
   }
@@ -1716,7 +1716,7 @@ footer .footlinks a {
   font-size: clamp(38px, 3.65vw, 72px);
 }
 .highlights em {
-  color: #626c4f;
+  color: #705364;
 }
 .highlights > .btn {
   display: flex;
@@ -1735,7 +1735,7 @@ footer .footlinks a {
   width: max-content;
   font-size: 14px;
   font-weight: 500;
-  color: #5b6057;
+  color: #705364;
   position: relative;
 }
 .departments button::after {
@@ -1758,7 +1758,7 @@ footer .footlinks a {
   font-weight: 650;
 }
 .previewNote {
-  color: #525c50;
+  color: #67304d;
   max-width: 62ch;
   margin-top: 12px;
   line-height: 1.6;
@@ -1777,7 +1777,7 @@ footer .footlinks a {
   font-size: 12px;
   font-weight: 550;
   line-height: 1.5;
-  background: #fdfbf6f5;
+  background: #fffbfaf5;
 }
 .previewFilters {
   padding-block: 14px;
@@ -1785,7 +1785,7 @@ footer .footlinks a {
 }
 .previewFilters .resultCount {
   margin-left: auto;
-  color: #495046;
+  color: #67304d;
 }
 .cards article:has(.previewAction) .photo {
   border-radius: 6px;
@@ -1832,19 +1832,19 @@ footer .footlinks a {
     bottom: 6px;
   }
 }
-.campaign.sage {
-  background: #25271c;
+.campaign.rose {
+  background: #412137;
 }
-.campaign.sage > img {
+.campaign.rose > img {
   width: 100%;
   height: 100%;
   mask-image: none;
   object-position: 61% 32%;
 }
-.campaign.sage:before {
+.campaign.rose:before {
   background:
-    linear-gradient(90deg, #121b10a1, transparent 60%),
-    linear-gradient(0deg, #0e190c4d, transparent 36%);
+    linear-gradient(90deg, #2c1022a1, transparent 60%),
+    linear-gradient(0deg, #2c10224d, transparent 36%);
 }
 .campaign h1 {
   line-height: 0.96;
@@ -1869,7 +1869,7 @@ footer .footlinks a {
   align-items: center;
   gap: 14px;
   border: 1px solid #ffffff70;
-  background: #2127199e;
+  background: #4121379e;
   backdrop-filter: blur(14px);
   padding: 7px 16px 7px 7px;
   border-radius: 4px;
@@ -1877,7 +1877,7 @@ footer .footlinks a {
   color: white;
 }
 .lookLink:hover {
-  background: #18271bd9;
+  background: #412137d9;
 }
 .lookLink img {
   width: 46px;
@@ -1904,7 +1904,7 @@ footer .footlinks a {
 }
 .edits em,
 .catalogueHead em {
-  color: #627054;
+  color: #705364;
 }
 .edits > .row a {
   display: inline-flex;
@@ -1946,7 +1946,7 @@ footer .footlinks a {
 }
 .editGrid a:before {
   z-index: -1;
-  background: linear-gradient(transparent 40%, #130f09d6);
+  background: linear-gradient(transparent 40%, #2c1022d6);
 }
 .editGrid a:hover img {
   transform: scale(1.05);
@@ -1992,7 +1992,7 @@ footer .footlinks a {
   flex-wrap: wrap;
   margin: 24px 0 28px;
   padding: 10px 0;
-  border-block: 1px solid #dadbd0;
+  border-block: 1px solid #ebd7df;
 }
 .catalogueTools .departments {
   margin: 0 auto 0 0;
@@ -2013,11 +2013,11 @@ footer .footlinks a {
   display: flex;
 }
 .density button {
-  color: #656d60;
+  color: #705364;
 }
 .density button[aria-pressed="true"] {
-  color: #203525;
-  background: #e4e9dd;
+  color: #412137;
+  background: #f5e7ed;
   border-radius: 3px;
 }
 .density svg {
@@ -2031,7 +2031,7 @@ footer .footlinks a {
   align-items: center;
   justify-content: space-between;
   font-size: 13px;
-  color: #5f6657;
+  color: #705364;
 }
 .caption .styleName {
   margin-bottom: 5px;
@@ -2044,17 +2044,17 @@ footer .footlinks a {
 }
 .pageSteps {
   padding-top: 24px;
-  border-top: 1px solid #dddcd2;
+  border-top: 1px solid #ebd7df;
 }
 .pageSteps button {
   font-weight: 550;
 }
 @media (max-width: 1050px) {
-  .campaign.sage > img {
+  .campaign.rose > img {
     object-position: 60% top;
   }
-  .campaign.sage:before {
-    background: linear-gradient(90deg, #141809ac, transparent 72%);
+  .campaign.rose:before {
+    background: linear-gradient(90deg, #2c1022ac, transparent 72%);
   }
   .catalogueTools .departments {
     width: 100%;
@@ -2076,16 +2076,16 @@ footer .footlinks a {
   }
 }
 @media (max-width: 680px) {
-  .campaign.sage > img {
+  .campaign.rose > img {
     object-position: 73% top;
     height: 85%;
     mask-image: linear-gradient(black 63%, transparent);
   }
-  .campaign.sage:before {
+  .campaign.rose:before {
     background: linear-gradient(
       0deg,
-      #171d11ae 0%,
-      #151708b0 40%,
+      #2c1022ae 0%,
+      #2c1022b0 40%,
       transparent 75%
     );
   }
@@ -2126,7 +2126,7 @@ footer .footlinks a {
     position: absolute;
     right: -4px;
     top: -3px;
-    background: #233524;
+    background: #412137;
     border-radius: 50%;
     height: 17px;
     padding: 3px;
@@ -2229,7 +2229,7 @@ footer .footlinks a {
   font-size: 15px;
 }
 .variants legend span {
-  color: #525f52;
+  color: #705364;
   font-weight: 400;
   margin-left: 8px;
 }
@@ -2240,21 +2240,21 @@ footer .footlinks a {
   margin-top: 10px;
 }
 .variants button {
-  border: 1px solid #a1aa9f;
+  border: 1px solid #ad8b9d;
   border-radius: 5px;
-  background: #fffdf9;
+  background: #fff8f9;
   min-width: 48px;
   min-height: 44px;
   padding: 7px 13px;
   font-size: 15px;
 }
 .variants button:hover:not(:disabled) {
-  border-color: #243e32;
+  border-color: #412137;
 }
 .variants button[aria-pressed="true"] {
-  background: #293a30;
+  background: #612342;
   color: white;
-  border-color: #293a30;
+  border-color: #612342;
 }
 .variants button:disabled {
   text-decoration: line-through;
@@ -2271,7 +2271,7 @@ footer .footlinks a {
   height: 19px;
   border-radius: 50%;
   border: 1px solid #0002;
-  background: #f1ede8;
+  background: #fbf0f3;
 }
 .colourOption[aria-pressed="true"] .swatch {
   border-color: white;
@@ -2282,7 +2282,7 @@ footer .footlinks a {
   flex-wrap: wrap;
 }
 .cardColours small {
-  color: #545f54;
+  color: #705364;
   margin-left: 4px;
   font-size: 13px;
 }
@@ -2295,7 +2295,7 @@ footer .footlinks a {
 }
 .detail .qty {
   border-radius: 4px;
-  border-color: #a1aa9f;
+  border-color: #ad8b9d;
 }
 .detail h1 {
   font-size: clamp(36px, 3.4vw, 56px);
@@ -2382,8 +2382,8 @@ footer .footlinks a {
 .styleRail {
   justify-content: center;
   gap: clamp(24px, 3vw, 56px);
-  background: #f5f3ed;
-  border-bottom: 1px solid #dedfd4;
+  background: #fff5f5;
+  border-bottom: 1px solid #ebd7df;
   white-space: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
@@ -2416,7 +2416,7 @@ footer .footlinks a {
   cursor: pointer;
 }
 .filterToggle {
-  border: 1px solid #acb5a9;
+  border: 1px solid #c6a6b3;
   padding: 0 16px;
   border-radius: 4px;
   min-height: 44px;
@@ -2424,27 +2424,27 @@ footer .footlinks a {
 }
 .filterToggle[aria-expanded="true"],
 .filterToggle:hover {
-  background: #e6ebdf;
+  background: #f5e7ed;
 }
 .filterToggle svg {
   width: 18px;
 }
 .shopActions .resultCount {
-  color: #525f52;
+  color: #705364;
   white-space: nowrap;
 }
 #options .filters {
   margin: 0 0 22px;
-  background: #f3f3eb;
+  background: #fbf0f3;
   padding: 18px;
   gap: 12px;
   border: 0;
 }
 #options .filters select {
-  background: #fffefb;
+  background: #fff8f9;
   flex: 1;
   min-width: 135px;
-  border: 1px solid #b9c0b5;
+  border: 1px solid #c6a6b3;
   border-radius: 4px;
 }
 #options .btn {
@@ -2457,7 +2457,7 @@ footer .footlinks a {
   font-size: 14px;
 }
 .applied button {
-  background: #e8ede3;
+  background: #f5e7ed;
   padding: 8px 14px;
   border-radius: 24px;
   min-height: 40px;
@@ -2477,39 +2477,38 @@ footer .footlinks a {
 .styleCard .photo {
   border-radius: 4px;
 }
+.styleCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 .styleCard .quickAdd {
-  position: absolute;
-  top: calc(100cqw - 56px);
-  right: 12px;
-  padding: 0 16px;
-  height: 44px;
-  background: #fffefbef;
-  color: #23382b;
+  margin-top: auto;
+  width: 100%;
+  justify-content: center;
+  padding: 8px 4px;
+  min-height: 44px;
+  background: #fff8fa;
+  border: 1px solid #d3aabf;
+  border-radius: 6px;
+  color: var(--wine);
   font-size: 14px;
   font-weight: 600;
-  box-shadow: 0 2px 12px #38221715;
-  border-radius: 4px;
-  transition:
-    background 0.2s,
-    color 0.2s;
 }
-.quickAdd svg {
-  width: 20px;
+.styleCard .quickAdd svg {
+  width: 18px;
+  margin: 0;
 }
 .styleCard .quickAdd:is(:hover, :focus-visible) {
   color: white;
-  background: #263c30;
+  background: var(--wine);
 }
-@container (max-width:235px) {
+@container (max-width:185px) {
   .styleCard .quickAdd {
-    top: calc(100cqw - 50px);
-    right: 6px;
-    width: 44px;
-    justify-content: center;
-    border-radius: 50%;
-    padding: 0;
+    gap: 6px;
+    font-size: 13px;
   }
-  .quickAdd span {
+  .styleCard .quickAdd svg {
     display: none;
   }
 }
@@ -2518,8 +2517,8 @@ html:has(.quickShop[open]) {
 }
 .quickShop {
   margin: auto;
-  background: #fcfaf5;
-  color: #283b30;
+  background: #fff8f9;
+  color: #412137;
   width: min(940px, 94vw);
   max-height: 92dvh;
   border: 0;
@@ -2528,7 +2527,7 @@ html:has(.quickShop[open]) {
   overscroll-behavior: contain;
 }
 .quickShop::backdrop {
-  background: #0f1a15a6;
+  background: #2c1022a6;
   backdrop-filter: blur(4px);
 }
 .quickShop > div {
@@ -2723,13 +2722,13 @@ html:has(.quickShop[open]) {
   text-decoration: underline;
   text-underline-offset: 6px;
   white-space: nowrap;
-  color: #fffdf5;
+  color: #fff8f9;
 }
 .guideJump:hover {
   color: #f5e4bc;
 }
 .buyingGuide {
-  border-block: 1px solid #d6dcd0;
+  border-block: 1px solid #ebd7df;
   padding: clamp(26px, 4vw, 64px) 0;
 }
 .guideHeader,
@@ -2742,10 +2741,10 @@ html:has(.quickShop[open]) {
   margin: 0;
 }
 .guideHeader em {
-  color: #657053;
+  color: #705364;
 }
 .guideHeader > div {
-  border: 1px solid #b8c2af;
+  border: 1px solid #c6a6b3;
   border-radius: 30px;
   padding: 3px;
 }
@@ -2756,7 +2755,7 @@ html:has(.quickShop[open]) {
   border-radius: 25px;
 }
 .guideHeader button[aria-pressed="true"] {
-  background: #293c30;
+  background: #412137;
   color: white;
 }
 .guideHeader button[lang="ur"] {
@@ -2773,7 +2772,7 @@ html:has(.quickShop[open]) {
 .buyingGuide li svg {
   width: 26px;
   height: 26px;
-  color: #667451;
+  color: #705364;
 }
 .buyingGuide h3 {
   font-size: clamp(25px, 2vw, 34px);
@@ -2781,7 +2780,7 @@ html:has(.quickShop[open]) {
 }
 .buyingGuide p {
   line-height: 1.65;
-  color: #515d53;
+  color: #705364;
   max-width: 42ch;
 }
 .buyingGuide [lang="ur"],
@@ -2812,9 +2811,9 @@ html:has(.quickShop[open]) {
 }
 .picked {
   margin: 0 0 14px;
-  background: #edf0e6;
+  background: #fbf0f3;
   padding: 10px 14px;
-  border-left: 3px solid #68765d;
+  border-left: 3px solid #87516b;
   font-size: 14px;
 }
 .orderSteps {
@@ -2826,7 +2825,7 @@ html:has(.quickShop[open]) {
 }
 .orderSteps li {
   gap: 8px;
-  color: #666d63;
+  color: #87516b;
   font-size: 14px;
 }
 .orderSteps li span {
@@ -2835,16 +2834,16 @@ html:has(.quickShop[open]) {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  border: 1px solid #a3ac9c;
+  border: 1px solid #ad8b9d;
 }
 .orderSteps .reached {
   font-weight: 600;
-  color: #253c2f;
+  color: #412137;
 }
 .orderSteps .reached span {
-  background: #293c30;
+  background: #412137;
   color: white;
-  border-color: #293c30;
+  border-color: #412137;
 }
 .orderSteps a {
   text-decoration: underline;
@@ -2865,22 +2864,22 @@ html:has(.quickShop[open]) {
   gap: 5%;
 }
 .bagTitle {
-  border-bottom: 1px solid #d9dcd2;
+  border-bottom: 1px solid #ebd7df;
 }
 .bagTitle button {
   font-size: 14px;
   text-decoration: underline;
   text-underline-offset: 4px;
-  color: #515e51;
+  color: #705364;
 }
 .bagVariant {
   display: block;
   font-size: 14px;
   margin-top: 4px;
-  color: #515e51;
+  color: #705364;
 }
 .cartPage .line {
-  border-color: #d9dcd2;
+  border-color: #ebd7df;
 }
 .cartPage .line > .photo {
   align-self: start;
@@ -2890,8 +2889,8 @@ html:has(.quickShop[open]) {
 }
 .bagTotals {
   padding: clamp(20px, 2.4vw, 36px);
-  background: #f1f2ea;
-  border: 1px solid #dce0d4;
+  background: #fbf0f3;
+  border: 1px solid #ebd7df;
   border-radius: 8px;
 }
 .bagTotals h2 {
@@ -2903,17 +2902,17 @@ html:has(.quickShop[open]) {
   justify-content: space-between;
 }
 .payable {
-  border-top: 1px solid #c8cfc2;
+  border-top: 1px solid #dfc4cf;
   padding-top: 16px;
   font-size: 20px;
 }
 .deliveryMeter {
   font-size: 14px;
-  color: #3e5340;
+  color: #662240;
 }
 .deliveryMeter progress {
   display: block;
-  accent-color: #466044;
+  accent-color: #67304d;
   width: 100%;
   height: 12px;
   margin: 16px 0 6px;

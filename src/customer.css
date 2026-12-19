@@ -1,7 +1,7 @@
 .customer {
   max-width: 620px;
   margin: 38px auto 72px;
-  color: #27382d;
+  color: #3d2131;
 }
 .customer.wide {
   max-width: 1080px;
@@ -22,8 +22,8 @@
   padding: 16px 20px;
   margin: 16px 0;
   border-radius: 8px;
-  background: #f4f4ec;
-  color: #293a30;
+  background: #fbf0f3;
+  color: #612342;
 }
 .sample {
   font-size: 14px;
@@ -52,10 +52,10 @@
 }
 .box {
   background: #fff;
-  border: 1px solid #dbded3;
+  border: 1px solid #ebd7df;
   padding: clamp(18px, 2.3vw, 30px);
   border-radius: 8px;
-  box-shadow: 0 8px 32px #243f2608;
+  box-shadow: 0 8px 32px #41213708;
 }
 .steps .box + .box {
   margin-top: 20px;
@@ -68,13 +68,13 @@
 }
 .customer :is(input, textarea) {
   display: block;
-  border: 1px solid #7b8075;
+  border: 1px solid #997287;
   border-radius: 4px;
   background: white;
   font: 400 16px/1.4 var(--font-sans);
   padding: 12px;
   margin-top: 6px;
-  color: #233128;
+  color: #412137;
 }
 .customer textarea {
   resize: vertical;
@@ -90,7 +90,7 @@
   align-items: center;
   min-height: 52px;
   cursor: pointer;
-  border-top: 1px solid #e3e6db;
+  border-top: 1px solid #f5e7ed;
 }
 .choice small {
   margin-left: 10px;
@@ -143,19 +143,19 @@
   gap: 12px;
   align-items: center;
   padding: 12px 0;
-  border-bottom: 1px solid #e3e6db;
+  border-bottom: 1px solid #f5e7ed;
   font-size: 15px;
   overflow-wrap: anywhere;
 }
 .summaryLine small {
   display: block;
-  color: #505f50;
+  color: #705364;
 }
 .summary .row {
   margin-top: 14px;
 }
 .grand {
-  border-top: 1px solid #d8e0d0;
+  border-top: 1px solid #ebd7df;
   padding-top: 14px;
   color: var(--wine);
   font-size: 20px;
@@ -235,20 +235,20 @@
   line-height: 1.7;
 }
 .customer .sample {
-  background: #f1f1e8;
-  border-left: 3px solid #738167;
+  background: #fbf0f3;
+  border-left: 3px solid #87516b;
   text-align: left;
 }
 .customer .choice:has(:checked) {
-  background: #f0f4eb;
-  border-color: #b1bba9;
+  background: #fbf0f3;
+  border-color: #c6a6b3;
 }
 .customer .choice {
   padding: 10px 12px;
 }
 .customer .checkoutSide {
-  background: #f3f4ee;
-  border: 1px solid #dee3d8;
+  background: #fbf0f3;
+  border: 1px solid #ebd7df;
   box-shadow: none;
 }
 .customer .confirmation strong {

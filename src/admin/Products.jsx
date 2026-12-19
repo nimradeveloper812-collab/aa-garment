@@ -157,6 +157,10 @@ export function Products() {
             <div>
               <strong>{p.name}</strong>
               <small>
+                {p.is_active ? "Visible" : "Hidden"} ·{" "}
+                {p.in_stock ? "In stock" : "Sold out"}
+              </small>
+              <small>
                 {money(price(p))} · {p.sizes.length}{" "}
                 {p.sizes.length === 1 ? "option" : "options"}
               </small>
@@ -167,21 +171,23 @@ export function Products() {
               </Link>
               <button
                 disabled={busy}
-                aria-label={(p.is_active ? "Hide " : "Show ") + p.name}
-                aria-pressed={p.is_active}
+                aria-label={
+                  (p.is_active ? "Hide from shop, " : "Show in shop, ") + p.name
+                }
+                className="inventoryAction"
                 onClick={() => toggle(p, "is_active")}
               >
-                {p.is_active ? "Active" : "Hidden"}
+                {p.is_active ? "Hide from shop" : "Show in shop"}
               </button>
               <button
                 disabled={busy}
                 aria-label={
                   (p.in_stock ? "Mark sold out " : "Restock ") + p.name
                 }
-                aria-pressed={p.in_stock}
+                className="inventoryAction"
                 onClick={() => toggle(p, "in_stock")}
               >
-                {p.in_stock ? "In stock" : "Sold out"}
+                {p.in_stock ? "Mark sold out" : "Restock"}
               </button>
             </div>
           </section>
@@ -233,6 +239,64 @@ function optionsFromForm(f) {
     throw Error("Keep each size and colour combination under 61 characters.");
   return values;
 }
+function OptionPicker({
+  title,
+  name,
+  presets,
+  initial,
+  required = false,
+  placeholder,
+}) {
+  const [text, change] = useState(initial.join(", "));
+  const options = list(text);
+  const selected = new Set(options.map((x) => x.toLowerCase()));
+  const rank = (item) => {
+    const index = presets.findIndex(
+      (v) => v.toLowerCase() === item.toLowerCase(),
+    );
+    return index < 0 ? presets.length : index;
+  };
+  return (
+    <div className="optionPicker">
+      <fieldset>
+        <legend>{title}</legend>
+        <div>
+          {presets.map((value) => {
+            const active = selected.has(value.toLowerCase());
+            return (
+              <button
+                type="button"
+                key={value}
+                aria-label={value}
+                aria-pressed={active}
+                onClick={() =>
+                  change(
+                    (active
+                      ? options.filter(
+                          (x) => x.toLowerCase() !== value.toLowerCase(),
+                        )
+                      : [...options, value].sort((a, b) => rank(a) - rank(b))
+                    ).join(", "),
+                  )
+                }
+              >
+                {value}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+      <input
+        aria-label={title}
+        name={name}
+        placeholder={placeholder}
+        required={required}
+        value={text}
+        onChange={(e) => change(e.target.value)}
+      />
+    </div>
+  );
+}
 function Sizing({ values, bra }) {
   const { fields } = dimensions(values);
   const options = (key) => fields.find((f) => f.key === key)?.values || [];
@@ -265,51 +329,77 @@ function Sizing({ values, bra }) {
         </select>
       </label>
       <div key={mode}>
-        <Input
-          required
-          title={
-            mode === "bra"
-              ? "Band sizes"
-              : mode === "custom"
-                ? "Allowed combinations"
-                : "Sizes"
-          }
-          name="sizes"
-          placeholder={
-            mode === "bra"
-              ? "32, 34, 36"
-              : mode === "custom"
-                ? "32A · Black, 34C · Blush"
-                : "S, M, L, XL"
-          }
-          defaultValue={(mode === "custom"
-            ? values
-            : mode === "bra" && !cupSizes.length
-              ? bands
-              : fits
-          ).join(", ")}
-        />
-        {mode === "bra" && (
-          <Input
-            required
-            title="Cup sizes"
-            name="cups"
-            defaultValue={(cupSizes.length ? cupSizes : cups).join(", ")}
-          />
+        {mode === "custom" ? (
+          <>
+            <Input
+              title="Available combinations"
+              name="sizes"
+              type="area"
+              required
+              placeholder="32A · Black, 34C · Blush"
+              defaultValue={values.join(", ")}
+            />
+            <small>
+              Enter each exact size and colour pair, separated by commas.
+            </small>
+          </>
+        ) : (
+          <>
+            <small>
+              Tap a choice to select it. Tap again to remove it. You can also
+              type extra choices below, separated by commas.
+            </small>
+            {mode === "bra" ? (
+              <>
+                <OptionPicker
+                  title="Band sizes"
+                  name="sizes"
+                  initial={cupSizes.length ? fits : bands}
+                  presets={["30", ...bands, "44", "46"]}
+                  required
+                  placeholder="32, 34, 36"
+                />
+                <OptionPicker
+                  title="Cup sizes"
+                  name="cups"
+                  initial={cupSizes.length ? cupSizes : cups}
+                  presets={[...cups, "DD", "E", "F"]}
+                  required
+                  placeholder="A, B, C"
+                />
+              </>
+            ) : (
+              <OptionPicker
+                title="Sizes"
+                name="sizes"
+                required
+                initial={fits}
+                presets={["XS", "S", "M", "L", "XL", "XXL", "3XL", "One size"]}
+                placeholder="S, M, L"
+              />
+            )}
+            <OptionPicker
+              title="Colours (optional)"
+              name="colours"
+              initial={colours}
+              presets={[
+                "Black",
+                "White",
+                "Blush",
+                "Nude",
+                "Ivory",
+                "Rose",
+                "Navy",
+                "Pink",
+              ]}
+              placeholder="Black, Blush, Ivory"
+            />
+            <small>
+              All selected sizes will be available in every selected colour. For
+              a limited range, choose Individual combinations above.
+            </small>
+          </>
         )}
-        {mode !== "custom" && (
-          <Input
-            title="Colours (optional)"
-            name="colours"
-            placeholder="Black, Blush, Ivory"
-            defaultValue={colours.join(", ")}
-          />
-        )}
-        <small>
-          {mode === "custom"
-            ? "List only available combinations, e.g. 32A · Black, 34C · Blush."
-            : "Separate options with commas. Every combination will be available."}
-        </small>
       </div>
     </>
   );
@@ -422,6 +512,12 @@ function Edit({ p, cats }) {
     <form
       className="editProduct"
       onSubmit={save}
+      onClick={(e) => {
+        if (e.target.closest(".optionPicker button")) {
+          const form = e.currentTarget;
+          requestAnimationFrame(() => preview(form));
+        }
+      }}
       onChange={(e) => {
         const form = e.currentTarget;
         if (e.target.type !== "file")
@@ -432,7 +528,7 @@ function Edit({ p, cats }) {
       <fieldset disabled={busy}>
         <div className="fields">
           <div className="panel">
-            <h2>Product details</h2>
+            <h2>1. Product details</h2>
             <Input
               title="Product name"
               name="name"
@@ -443,16 +539,26 @@ function Edit({ p, cats }) {
                 if (!manual) H(slug(e.target.value));
               }}
             />
-            <Input
-              title="Web address after /product/"
-              required
-              pattern="[a-z0-9]+(-[a-z0-9]+)*"
-              value={handle}
-              onChange={(e) => {
-                H(e.target.value);
-                M(!!e.target.value);
-              }}
-            />
+            <details className="urlEdit">
+              <summary>Product link · created automatically</summary>
+              <small>
+                Only change this if you need a different link. Old links will
+                stop working.
+              </small>
+              <Input
+                title="Short link name (English letters, numbers and dashes)"
+                required
+                onInvalid={(e) => {
+                  e.target.closest("details").open = true;
+                }}
+                pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                value={handle}
+                onChange={(e) => {
+                  H(e.target.value);
+                  M(!!e.target.value);
+                }}
+              />
+            </details>
             <label>
               Category
               <select
@@ -470,7 +576,7 @@ function Edit({ p, cats }) {
               </select>
             </label>
             <Input
-              title="Price (Rs.)"
+              title="Regular price (Rs.)"
               name="price"
               type="number"
               min=".01"
@@ -479,20 +585,20 @@ function Edit({ p, cats }) {
               defaultValue={p.price}
             />
             <Input
-              title="Sale price (optional)"
+              title="Sale price in Rs. (optional)"
               name="sale_price"
               type="number"
               min=".01"
               step=".01"
               defaultValue={p.sale_price ?? ""}
             />
-            <h2 className="optionsTitle">Sizes & colours</h2>
+            <h2 className="optionsTitle">2. Sizes & colours</h2>
             <Sizing
               key={p.id || String(bra)}
               values={p.sizes || []}
               bra={bra}
             />
-            <h2 className="optionsTitle">Store listing</h2>
+            <h2 className="optionsTitle">3. Store listing</h2>
             <Input
               title="Description"
               type="area"
@@ -513,7 +619,7 @@ function Edit({ p, cats }) {
                 name="active"
                 defaultChecked={p.is_active}
               />
-              Show in shop
+              Show in shop after saving
             </label>
           </div>
           <div>
@@ -559,8 +665,8 @@ function Edit({ p, cats }) {
             <section className="panel">
               <h2>Product photos</h2>
               <small>
-                Choose several images. Uploads go to public storage. The first
-                image is the cover.
+                Add one or more photos. The first appears in the shop. Uploaded
+                photos are public.
               </small>
               <Input
                 title="Add photos"
@@ -614,7 +720,7 @@ function Edit({ p, cats }) {
         {message}
         <div className="tools formActions">
           <button className="primary">
-            {busy ? "Working…" : "Save product"}
+            {busy ? "Saving…" : "Save product"}
           </button>
           {p.id && (
             <button

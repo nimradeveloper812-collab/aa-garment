@@ -185,11 +185,11 @@ function Cards({ rows, selections }) {
             {p.in_stock && p.sizes?.length > 0 && (
               <button
                 className="quickAdd"
-                aria-label={"Quick shop " + p.name}
+                aria-label={"Choose options for " + p.name}
                 onClick={() => open(p)}
               >
                 <Icon name="bag" />
-                <span>Quick shop</span>
+                <span>Choose options</span>
               </button>
             )}
             <Favorite item={p} />
@@ -199,7 +199,7 @@ function Cards({ rows, selections }) {
     </>
   ) : (
     <p className="py-10">
-      No matching styles.{" "}
+      No styles match these choices. Try another size or colour.{" "}
       <Link className="underline" to="/shop">
         Browse all
       </Link>
@@ -322,30 +322,29 @@ function Saved() {
 }
 const edits = [
   {
-    label: "The sleepwear edit",
+    label: "Sleepwear & intimates",
     title: "Slow mornings,",
     accent: "softer nights.",
     copy: "Satin pyjamas, delicate lace and soft layers for evenings in.",
-    image: "sage.jpg",
-    alt: "Sage green satin pyjamas with ivory piping in soft window light",
-    look: "sage-satin-pyjamas",
+    image: "rose.jpg",
+    alt: "Rose satin pyjamas with ivory piping in soft window light",
+    look: "rose-satin-pj-set",
   },
   {
-    slug: "pjs",
-    label: "The pyjama edit",
-    title: "A moment",
-    accent: "in rose.",
-    copy: "Explore matching pyjama sets with contrast piping and relaxed silhouettes.",
-    image: "rose.jpg",
-    look: "rose-satin-pj-set",
-    alt: "Rose satin pyjamas with ivory piping",
-    action: "Explore pyjamas",
+    slug: "bridal-sets",
+    label: "Bridal robes",
+    title: "A touch",
+    accent: "of satin.",
+    copy: "Explore satin robes with lace cuffs and soft ties for your wedding morning.",
+    image: "edit-1.jpg",
+    alt: "Champagne satin robe with lace trim",
+    action: "Shop bridal sets",
   },
   {
     slug: "lingerie",
-    label: "The lingerie edit",
-    title: "A touch",
-    accent: "of lace.",
+    label: "Lingerie",
+    title: "Delicate",
+    accent: "lace.",
     copy: "Discover lace details and soft satin in our lingerie collection.",
     image: "8.jpg",
     look: "ruby-lace-slip",
@@ -373,7 +372,7 @@ function ShoppingGuide() {
     : [
         [
           "Find a style",
-          "Filter by size or colour in the shop. Tap a photo for details or use the bag icon for Quick shop.",
+          "Filter by size or colour in the shop. Tap a photo for details or select Choose options to pick a size and colour.",
         ],
         [
           "Choose your fit",
@@ -467,7 +466,7 @@ function Feature() {
   const look = products.find((p) => p.slug === slide.look);
   return (
     <section
-      className={"campaign editorial " + (slide.slug || "sage")}
+      className={"campaign editorial " + (slide.slug || "rose")}
       aria-label="Featured collections"
       aria-roledescription="carousel"
       onTouchStart={(e) => {
@@ -583,7 +582,7 @@ function Feature() {
 function FitGuide({ to = "/inquiry", bra = false }) {
   return (
     <details className="fit">
-      <summary>How to measure for your size</summary>
+      <summary>Size guide</summary>
       <p>Use a soft tape and keep it level. Leave room to breathe.</p>
       <dl>
         {bra && (
@@ -1718,6 +1717,9 @@ function Product({ quick, initial, editing, close }) {
                 {fields.map((f, index) => (
                   <fieldset key={f.key} data-option={f.key}>
                     <legend>
+                      <span className="stepNumber" aria-hidden="true">
+                        {index + 1}
+                      </span>
                       {f.label} <span>{selected[f.key]}</span>
                     </legend>
                     <div>
@@ -1742,6 +1744,7 @@ function Product({ quick, initial, editing, close }) {
                               f.key === "colour" ? "colourOption" : "size"
                             }
                             aria-pressed={selected[f.key] === value}
+                            aria-label={value}
                             onClick={() => pick(f, value)}
                           >
                             {f.key === "colour" && <Swatch name={value} />}
@@ -1927,7 +1930,7 @@ function Cart() {
                         className="editLine"
                         onClick={() => edit({ p, x })}
                       >
-                        Edit options
+                        Edit size or colour
                       </button>
                     )}
                     {ok ? (

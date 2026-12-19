@@ -1,7 +1,7 @@
 /* Seasonal campaign */
 main .campaign.editorial {
-  background: #ebeee3;
-  color: #24392e;
+  background: #fae9e5;
+  color: #42172f;
 }
 main .editorial.pjs {
   background: #f6e8e2;
@@ -15,10 +15,10 @@ main .campaign.editorial:before {
 main .campaign.editorial > img {
   width: 53%;
   height: 100%;
-  object-position: 70% 36%;
+  object-position: 50% 25%;
   mask-image: none;
 }
-main .campaign.editorial:is(.pjs, .lingerie) > img {
+main .campaign.editorial:is(.bridal-sets, .lingerie) > img {
   object-position: 50% 38%;
 }
 main .editorial > div {
@@ -32,28 +32,28 @@ main .editorial h1 {
   margin: 22px 0;
 }
 main .editorial em {
-  color: #617251;
+  color: #9b4265;
 }
 main .editorial .label {
-  color: #41583f;
+  color: #67304d;
   letter-spacing: 0.19em;
 }
 main .editorial p {
-  color: #445342;
+  color: #67304d;
   max-width: min(36vw, 370px);
   text-shadow: none;
 }
 main .editorial .btn {
-  background: #273d30;
+  background: #681d42;
   color: white;
   gap: 22px;
 }
 main .editorial .btn:hover {
-  background: #415c43;
+  background: #67304d;
   color: white;
 }
 main .editorial .guideJump {
-  color: #283c2d;
+  color: #412137;
 }
 main .editorial .pager {
   left: 5%;
@@ -61,25 +61,25 @@ main .editorial .pager {
   bottom: 28px;
 }
 main .editorial .slideArrows button {
-  border-color: #869583;
+  border-color: #997287;
   background: transparent;
   color: inherit;
 }
 main .editorial .slideArrows button:hover {
-  background: #d6decd;
+  background: #ebd7df;
 }
 main .editorial .progressLine {
-  background: #bcc6b4;
+  background: #c6a6b3;
 }
 main .editorial [aria-pressed="true"] .progressLine {
-  background: #25382d;
+  background: #412137;
 }
 main .editorial :focus-visible {
-  outline-color: #527343;
+  outline-color: #705364;
 }
 main .editorial .lookLink {
-  background: #fffcf4ee;
-  color: #233728;
+  background: #fff8f9ee;
+  color: #412137;
   border: 0;
   box-shadow: 0 4px 25px #261f111c;
   font-weight: 600;
@@ -123,7 +123,7 @@ main .editorial .lookLink img {
     display: block;
     width: 100%;
     height: clamp(232px, 68vw, 365px);
-    object-position: 72% 30%;
+    object-position: 50% 23%;
   }
   main .campaign.editorial > div {
     padding: 24px 5% 70px;
@@ -199,7 +199,7 @@ main .editorial .lookLink img {
 }
 #root .searchPrice {
   display: block;
-  color: #526048;
+  color: #67304d;
   font: 500 14px/1.6 var(--font-sans);
 }
 #root .savedIntro {
@@ -209,7 +209,7 @@ main .editorial .lookLink img {
   justify-content: center;
   align-items: center;
   gap: 15px;
-  background: #f0f2e9;
+  background: #fbf0f3;
   text-align: left;
   padding: 20px;
   font-size: 15px;
@@ -222,7 +222,7 @@ main .editorial .lookLink img {
   gap: 10px;
   margin: 28px auto;
   flex-wrap: wrap;
-  color: #596351;
+  color: #705364;
   font-size: 14px;
   display: flex;
 }
@@ -234,10 +234,10 @@ main .editorial .lookLink img {
   content: "/";
   display: inline-block;
   margin-left: 10px;
-  color: #939c8e;
+  color: #ad8b9d;
 }
 .crumbs span {
-  color: #233727;
+  color: #412137;
 }
 .crumbs + .detail {
   margin-top: 0;
@@ -252,17 +252,17 @@ main .editorial .lookLink img {
 .detailLabel {
   display: block;
   margin-bottom: 10px;
-  color: #616e52;
+  color: #705364;
 }
 #root .detail .row h1 {
   line-height: 1.04;
   margin: 0 0 10px;
 }
 #root .detail .fit {
-  border-color: #d9dfd3;
+  border-color: #ebd7df;
 }
 #root .pairings {
-  border-top: 1px solid #dbe1d5;
+  border-top: 1px solid #ebd7df;
   padding-top: 40px;
   max-width: 1280px;
 }
@@ -276,10 +276,10 @@ main .editorial .lookLink img {
   margin: 0;
 }
 .pairings em {
-  color: #647552;
+  color: #705364;
 }
 #root .styleCard .badge {
-  background: #283d30;
+  background: #632343;
   color: white;
   font-size: 12px;
   font-weight: 600;
@@ -292,7 +292,7 @@ main .editorial .lookLink img {
 }
 #root .styleCard .price del {
   margin-left: 4px;
-  color: #69675e;
+  color: #705364;
 }
 #root .footerEnd {
   display: flex;
@@ -313,7 +313,7 @@ main .editorial .lookLink img {
 }
 #root .footgrid p {
   line-height: 1.75;
-  color: #dbdece;
+  color: #ebd7df;
 }
 #root .footgrid strong {
   color: #e0d6b9;
@@ -372,8 +372,8 @@ main .editorial .lookLink img {
 .shadeLinks {
   padding: 18px 5%;
   gap: clamp(18px, 4vw, 76px);
-  border-bottom: 1px solid #dfe1d6;
-  background: #faf8f1;
+  border-bottom: 1px solid #ebd7df;
+  background: #fff8f9;
   justify-content: center;
 }
 .shadeLinks strong {
@@ -400,7 +400,7 @@ main .editorial .lookLink img {
   outline-offset: 2px;
 }
 .shadeLinks a:is(:hover, :focus-visible) .swatch {
-  outline-color: #58664c;
+  outline-color: #705364;
 }
 #root .catalogue {
   margin-top: 28px;
@@ -412,7 +412,7 @@ main .editorial .lookLink img {
   position: relative;
   isolation: isolate;
   padding: clamp(20px, 2.6vw, 52px) 4%;
-  background: #ebeee4;
+  background: #f5e2e7;
   border-radius: 6px;
   overflow: hidden;
 }
@@ -422,7 +422,7 @@ main .editorial .lookLink img {
   inset: 0 0 0 43%;
   z-index: -1;
   background:
-    linear-gradient(90deg, #ebeee4, transparent 65%),
+    linear-gradient(90deg, #f5e2e7, transparent 65%),
     var(--collection-art) center 41% / cover;
 }
 .catalogueIntro .row {
@@ -436,27 +436,27 @@ main .editorial .lookLink img {
   line-height: 1.04;
 }
 #root .shopSearch {
-  border: 1px solid #abb6a9;
+  border: 1px solid #c6a6b3;
   border-radius: 5px;
-  background: #fffefa;
+  background: #fff8f9;
   width: min(40%, 410px);
   flex: none;
   padding: 2px 5px 2px 14px;
-  box-shadow: 0 4px 16px #1928130d;
+  box-shadow: 0 4px 16px #2c10220d;
 }
 .shopSearch input {
   border: 0;
   background: transparent;
-  color: #24392e;
+  color: #42172f;
   padding: 8px 0;
   width: 100%;
   font-size: 15px;
 }
 .shopSearch input::placeholder {
-  color: #5f695f;
+  color: #705364;
 }
 .shopSearch button {
-  color: #304235;
+  color: #662240;
   display: grid;
   place-items: center;
 }
@@ -478,7 +478,7 @@ main .editorial .lookLink img {
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 4px;
-  color: #354c37;
+  color: #662240;
   min-height: 38px;
 }
 #root .cartPage .line .price {
@@ -525,7 +525,7 @@ main .editorial .lookLink img {
   .catalogueHead:before {
     inset: 0 0 0 49%;
     background-image:
-      linear-gradient(90deg, #ebeee4, transparent 95%), var(--collection-art);
+      linear-gradient(90deg, #f5e2e7, transparent 95%), var(--collection-art);
   }
   .catalogueIntro .detailLabel {
     font-size: 10px;
@@ -574,7 +574,7 @@ main .editorial .lookLink img {
 .mobileResults {
   font-size: 13px;
   margin-top: 6px;
-  color: #44543e;
+  color: #67304d;
 }
 .styleRail .saleLink {
   color: #923932;
@@ -585,8 +585,8 @@ main .editorial .lookLink img {
   display: flex;
   align-items: center;
   gap: 14px;
-  background: #e8eee1;
-  color: #273927;
+  background: #f5e7ed;
+  color: #412137;
   font-size: 15px;
   border-radius: 5px;
   padding: 8px 16px;
@@ -626,9 +626,9 @@ main .editorial .lookLink img {
 }
 .fitFinder {
   padding: 22px 5%;
-  background: #f7f6ee;
+  background: #fff6f4;
   gap: 3vw;
-  border-bottom: 1px solid #dce2d3;
+  border-bottom: 1px solid #ebd7df;
 }
 .finderTabs {
   gap: 20px;
@@ -640,7 +640,7 @@ main .editorial .lookLink img {
 }
 .finderTabs > div {
   padding: 4px;
-  border: 1px solid #cbd4c3;
+  border: 1px solid #dfc4cf;
   border-radius: 30px;
 }
 .finderTabs button {
@@ -651,7 +651,7 @@ main .editorial .lookLink img {
 }
 .finderTabs button[aria-pressed="true"] {
   color: white;
-  background: #283d30;
+  background: #632343;
 }
 .fitFinder .shadeLinks {
   background: none;
@@ -666,24 +666,24 @@ main .editorial .lookLink img {
   scrollbar-width: thin;
 }
 .fitFinder .finderSize {
-  border: 1px solid #bcc6b8;
-  background: #fffdf9;
+  border: 1px solid #dfc4cf;
+  background: #fff8f9;
   min-width: 46px;
   padding: 8px 14px;
   border-radius: 4px;
   justify-content: center;
 }
 .fitFinder .finderSize:hover {
-  background: #e5eadf;
+  background: #f5e7ed;
 }
 .braFinder {
   gap: 12px;
   flex: 1;
 }
 .braFinder select {
-  border-color: #bac6b9;
+  border-color: #c6a6b3;
   padding: 10px;
-  background: #fffefb;
+  background: #fff8f9;
   flex: 1;
   min-height: 46px;
   border-radius: 4px;
@@ -701,12 +701,12 @@ html:has(.receipt[open]) {
   max-height: 100dvh;
   height: fit-content;
   padding: 0;
-  color: #243b2d;
-  background: #fdfbf6;
+  color: #412137;
+  background: #fffbfa;
   overscroll-behavior: contain;
 }
 .receipt::backdrop {
-  background: #13211780;
+  background: #2c102280;
   backdrop-filter: blur(3px);
 }
 .receipt > div {
@@ -720,7 +720,7 @@ html:has(.receipt[open]) {
 .receipt h2 svg {
   border-radius: 50%;
   color: white;
-  background: #36513a;
+  background: #662240;
   padding: 5px;
   width: 29px;
   height: 29px;
@@ -730,14 +730,14 @@ html:has(.receipt[open]) {
   grid-template-columns: 74px 1fr auto;
   gap: 14px;
   align-items: center;
-  border-block: 1px solid #d8dfd4;
+  border-block: 1px solid #ebd7df;
   padding: 22px 0;
   margin: 20px 0;
   font-size: 15px;
 }
 .receiptItem p {
   margin: 6px 0;
-  color: #46563e;
+  color: #67304d;
 }
 .receiptItem img {
   border-radius: 6px;
@@ -815,11 +815,11 @@ html:has(.receipt[open]) {
 }
 .fitFinder .shadeLinks button {
   border-radius: 50%;
-  border: 1px solid #bdc9b9;
+  border: 1px solid #dfc4cf;
   flex: none;
 }
 .fitFinder .shadeLinks button:hover {
-  background: #e1e8db;
+  background: #f5e7ed;
 }
 .fitFinder .shadeLinks button:first-child svg {
   transform: rotate(180deg);
@@ -838,5 +838,85 @@ html:has(.receipt[open]) {
   }
   .fitFinder .shadeLinks > div {
     gap: 12px;
+  }
+}
+main .campaign.rose.editorial {
+  background: linear-gradient(112deg, #fdf4ef, #f6dfde 52%);
+}
+main .campaign.rose .campaignCopy h1 {
+  color: #41152b;
+}
+main .campaign.rose .campaignCopy em {
+  color: #9c4162;
+}
+main .campaign.rose .lookLink {
+  background: #fffaf7f5;
+}
+main .campaign.rose .heroLinks .btn {
+  border-radius: 6px;
+}
+main .campaign.rose .label {
+  font-weight: 650;
+}
+#root .styleCard .styleName {
+  font: 550 clamp(16px, 1.25vw, 22px)/1.35 var(--font-sans);
+  letter-spacing: -0.025em;
+  color: #411c30;
+}
+#root .styleCard .price {
+  font-weight: 600;
+  color: #74204a;
+}
+#root .styleCard .caption {
+  text-align: left;
+}
+#root .detail .variants legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#root .detail .variants legend span {
+  margin-left: 4px;
+}
+#root .detail .variants legend .stepNumber {
+  display: inline-grid;
+  place-items: center;
+  background: #f6e6ec;
+  border-radius: 50%;
+  font-size: 13px;
+  width: 25px;
+  height: 25px;
+  margin: 0 3px 0 0;
+  color: #652042;
+  font-weight: 650;
+}
+#root .detail .variants fieldset button[aria-pressed="true"] {
+  background: #671f44;
+  border-color: #671f44;
+}
+#root .detail .variants fieldset button[aria-pressed="true"]::after {
+  content: " ✓";
+  font-size: 12px;
+}
+#root .detail .variants fieldset button[aria-pressed="true"].size::after {
+  content: none;
+}
+#root .detail .fit summary {
+  color: #711844;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#root .detail .variants legend span:not(.stepNumber) {
+  color: #7c3557;
+}
+@media (max-width: 600px) {
+  #root .styleCard .styleName {
+    font-size: 15px;
+  }
+  #root .styleCard .cardColours small {
+    font-size: 12px;
+  }
+  #root .styleCard .price {
+    font-size: 14px;
   }
 }

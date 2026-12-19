@@ -266,7 +266,7 @@ const products = samples.map(
 );
 // Mix collections on the first page, preserving the same IDs on every visit.
 const displayOrder = [
-  23, 15, 14, 16, 12, 18, 17, 19, 13, 20, 21, 22, 0, 1, 9, 2, 7, 6, 3, 4, 8, 5,
+  23, 15, 14, 0, 17, 18, 19, 13, 20, 21, 22, 8, 1, 9, 2, 7, 6, 3, 5, 4, 12, 16,
   10, 11,
 ];
 const featured = displayOrder.map((i) => products[i]);

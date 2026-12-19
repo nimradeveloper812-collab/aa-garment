@@ -575,7 +575,7 @@ export function Info({ about = false }) {
   const { settings: s } = useShop();
   return (
     <Page
-      art={about ? "sage" : "edit-0"}
+      art={about ? "rose" : "edit-0"}
       title={about ? "About AA Garments" : "Contact us"}
     >
       <section className="box">

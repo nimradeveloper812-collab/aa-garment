@@ -134,6 +134,34 @@ export function Dashboard() {
         waiting
       ) : (
         <>
+          <details className="deskGuide">
+            <summary>How do I manage my store?</summary>
+            <div>
+              <Link to="/admin/categories">
+                <strong>1. Create a category</strong>
+                <span>Group products under names like Pyjamas or Bras.</span>
+              </Link>
+              <Link to="/admin/products/new">
+                <strong>2. Add your products</strong>
+                <span>
+                  Set a price, choose sizes and add photos. Tick “Show in shop”
+                  to publish.
+                </span>
+              </Link>
+              <Link to="/admin/settings">
+                <strong>3. Set up delivery</strong>
+                <span>
+                  Enter delivery fees and the payment methods you accept.
+                </span>
+              </Link>
+              <Link to="/admin/orders">
+                <strong>4. Manage orders</strong>
+                <span>
+                  Open an order to check payment and update delivery status.
+                </span>
+              </Link>
+            </div>
+          </details>
           <div className="metrics">
             {metrics.map(([label, col, val], i) => (
               <Link
