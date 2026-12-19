@@ -503,11 +503,6 @@ export default function App() {
           © {new Date().getFullYear()} AA Garments <span>Pakistan · PKR</span>
         </div>
       </footer>
-      {wa && (
-        <a className="wa" href={wa} aria-label="WhatsApp">
-          <Icon name="chat" />
-        </a>
-      )}
     </Context.Provider>
   );
 }

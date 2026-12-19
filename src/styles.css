@@ -258,11 +258,43 @@ footer {
 .wa {
   position: fixed;
   bottom: 20px;
-  right: 18px;
+  right: max(16px, env(safe-area-inset-right));
   border-radius: 50%;
-  width: 55px;
-  height: 55px;
-  background: #67304d;
+  width: 56px;
+  height: 56px;
+  z-index: 5;
+  background: var(--wine);
+  border: 2px solid white;
+  box-shadow: 0 4px 16px #3c102439;
+}
+.wa:hover,
+.wa:focus-visible {
+  background: #44132f;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wa::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    border: 2px solid #9b4265;
+    pointer-events: none;
+    animation: chatPulse 2.2s ease-out 2 forwards;
+  }
+  .wa:is(:hover, :focus-visible) svg {
+    transform: scale(1.08);
+  }
+  @keyframes chatPulse {
+    from {
+      transform: scale(0.94);
+      opacity: 0.9;
+    }
+    80%,
+    to {
+      transform: scale(1.42);
+      opacity: 0;
+    }
+  }
 }
 @media (max-width: 950px) {
   nav {
@@ -562,9 +594,6 @@ footer {
   margin-top: 28px;
   padding-top: 18px;
   font-size: 12px;
-}
-.wa {
-  z-index: 4;
 }
 @media (prefers-reduced-motion: no-preference) {
   .rail {
@@ -1558,7 +1587,8 @@ footer .footlinks a {
     align-items: stretch;
     justify-content: space-evenly;
     gap: 0;
-    padding: 4px 3px max(4px, env(safe-area-inset-bottom));
+    padding: 4px calc(56px + env(safe-area-inset-right))
+      max(4px, env(safe-area-inset-bottom)) 3px;
     background: #fffbfa;
     border-top: 1px solid #e4d7d1;
     box-shadow: 0 -3px 22px #4523350d;
@@ -1621,10 +1651,15 @@ footer .footlinks a {
   .masthead ~ footer {
     padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
-  .masthead ~ .wa {
-    bottom: calc(76px + env(safe-area-inset-bottom));
-    width: 46px;
-    height: 46px;
+  .wa {
+    z-index: 7;
+    bottom: calc(7px + max(4px, env(safe-area-inset-bottom)));
+    right: calc(5px + env(safe-area-inset-right));
+    width: 48px;
+    height: 48px;
+  }
+  .wa svg {
+    width: 27px;
   }
   html:has(.quickNav) {
     scroll-padding-block: 14px calc(80px + env(safe-area-inset-bottom));
@@ -1688,9 +1723,18 @@ footer .footlinks a {
     margin-bottom: 12px;
   }
 }
+@media (max-width: 365px) {
+  .quickNav a {
+    font-size: 11px;
+  }
+}
 @media (max-height: 480px) and (max-width: 680px) {
+  .wa {
+    bottom: 12px;
+  }
   .quickNav {
     position: static;
+    padding-right: 3px;
     border-bottom: 1px solid #ead9d3;
   }
   .masthead ~ footer {
