@@ -1347,6 +1347,48 @@ body:has(.masthead) {
 .detail .variants button:not([aria-pressed="true"]):not(:disabled) {
   background: var(--paper);
 }
+.variants .colourOption:has(.variantPhoto) {
+  padding: 4px 11px 4px 4px;
+}
+.variantPhoto {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+.showSelectedPhoto {
+  display: none;
+}
+@media (max-width: 950px) {
+  .showSelectedPhoto {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    color: var(--wine);
+    text-align: left;
+    margin-bottom: 14px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .showSelectedPhoto img {
+    width: 84px;
+    height: 84px;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+  .showSelectedPhoto svg {
+    margin: 0;
+    width: 18px;
+    flex: none;
+  }
+}
+.fallbackNote {
+  display: block;
+  color: #704659;
+  font-size: 14px;
+  margin-top: 8px;
+}
 .purchaseRow {
   display: grid;
   grid-template-columns: 132px minmax(0, 1fr);

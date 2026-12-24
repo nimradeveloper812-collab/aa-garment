@@ -53,7 +53,7 @@ function WhatsAppLink() {
       const bottom =
         window.innerHeight - parseFloat(getComputedStyle(button).bottom);
       const controls = document.querySelectorAll(
-        "main button, main .btn, main input, main select, main textarea, main summary, .styleName, .reelInfo a, .heroLinks a, .lookLink, .bagTotals .row, .summary .row",
+        "main button, main .btn, main input, main select, main textarea, main summary, .styleName, .reelInfo a, .heroLinks a, .lookLink, .pairings .allLink, .bagTotals .row, .summary .row",
       );
       // Cards and rails can be visually reordered. Check the lower controls first.
       const nearby = Array.from(controls, (el) => el.getBoundingClientRect())

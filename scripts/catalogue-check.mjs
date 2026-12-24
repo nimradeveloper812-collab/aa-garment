@@ -67,6 +67,15 @@ try {
   await role("36").click();
   await role("C").click();
   assert(await role("Cobalt").isDisabled());
+  await role("Select Cobalt").click();
+  assert.equal(await el("[data-option=colour] [aria-pressed=true]").count(), 0);
+  assert.equal(await role("36").getAttribute("aria-pressed"), "true");
+  await role("White").click();
+  assert(
+    (await el(".gallery .enlarge img").getAttribute("src")).endsWith(
+      "-white.jpg",
+    ),
+  );
   assert((await el(".detail .price").innerText()).includes("1,250"));
   console.log("Price and exact options visible in store");
   await go("admin/products");
@@ -90,9 +99,18 @@ try {
   await role("Navy").click();
   await lab("Other colours").fill("Deep Blue");
   await lab("Other colours").press("Enter");
-  await lab("Add photos").setInputFiles(["public/rose.jpg", "public/1.jpg"]);
+  await lab("Add photo for Navy").setInputFiles("public/rose.jpg");
+  await el(".photoTile").first().waitFor();
+  await lab("Add photos").setInputFiles("public/1.jpg");
   await el(".photoTile").nth(1).waitFor();
+  const assignment = (n) => lab("Colour for photo " + n);
+  assert.equal(await assignment(1).inputValue(), "Navy");
+  await assignment(2).selectOption("Navy");
+  assert.equal(await assignment(1).inputValue(), "");
+  await assignment(2).selectOption("Deep Blue");
+  await assignment(1).selectOption("Navy");
   await role("Set cover").click();
+  assert.equal(await assignment(1).inputValue(), "Deep Blue");
   await role("Move photo 2 earlier").click();
   await role("Remove photo 2").click();
   await role("Undo last photo change").click();
@@ -102,6 +120,9 @@ try {
   );
   await width();
   await role("Photos").click();
+  assert.equal(await el(".editorFooter [role=alert]").count(), 0);
+  assert.equal(await assignment(1).inputValue(), "Navy");
+  assert.equal(await assignment(2).inputValue(), "Deep Blue");
   await el(".publishOptions input").nth(1).check();
   await role("Save product").click();
   await el(".saveNotice").waitFor();
@@ -110,17 +131,46 @@ try {
   assert(sample.images.every((i) => i.startsWith("data:image/")));
   assert.equal(sample.sizes.length, 6);
   assert(sample.sizes.includes("4XL · Deep Blue"));
+  await go("admin/products/" + sample.id);
+  await page.reload();
+  assert.equal(await assignment(1).inputValue(), "Navy");
+  assert.equal(await assignment(2).inputValue(), "Deep Blue");
+  const navy = await el(".photoTile img").first().getAttribute("src");
+  const blue = await el(".photoTile img").nth(1).getAttribute("src");
+  assert(navy !== blue);
   await go("product/ocean-dress");
   await el(".gallery img")
     .first()
     .evaluate((i) => i.decode());
   assert.equal(await el(".thumb").count(), 2);
   await role("4XL").click();
+  const currentImage = () => el(".enlarge img").getAttribute("src");
+  await role("Navy").click();
+  assert((await currentImage()) === navy);
   await role("Deep Blue").click();
+  assert((await currentImage()) === blue);
+  await role("View Deep Blue photo").click();
+  assert((await el(".viewer img").getAttribute("src")) === blue);
+  await page.keyboard.press("Escape");
   await role("Add to cart").click();
   await el("dialog.receipt").waitFor();
   assert((await el("dialog.receipt").innerText()).includes("4XL · Deep Blue"));
+  assert((await el("dialog.receipt img").getAttribute("src")) === blue);
   await page.keyboard.press("Escape");
+  await go("cart");
+  assert((await el("main img.photo").first().getAttribute("src")) === blue);
+  await go("checkout");
+  assert(
+    (await el(".mobileQuote img.photo").first().getAttribute("src")) === blue,
+  );
+  await go("shop?q=ocean+dress");
+  await el(".quickAdd").click();
+  await role("Deep Blue").click();
+  assert((await el(".quickShop .detail > img").getAttribute("src")) === blue);
+  await page.keyboard.press("Escape");
+  console.log(
+    "Colour links persisted across reload, gallery, zoom, quick shop, receipt, cart and checkout",
+  );
   console.log(
     "Added category and product, custom sizes and colours, photos, reorder, replace, undo and storefront cart passed",
   );
@@ -149,6 +199,34 @@ try {
   assert.equal(sample.sizes.length, 7);
   assert(!sample.sizes.includes("36DD · Black"));
   assert(!sample.is_active);
+  await go("admin/products/" + sample.id);
+  await lab("Add photo for Black").setInputFiles("public/1.jpg");
+  await el(".photoTile").first().waitFor();
+  await lab("Add photos").setInputFiles("public/rose.jpg");
+  await el(".photoTile").nth(1).waitFor();
+  await el(".publishOptions input").nth(1).check();
+  await role("Save product").click();
+  await el(".saveNotice").waitFor();
+  await go("product/test-bra");
+  await role("Black").click();
+  const blackPhoto = await currentImage();
+  await role("Blush").click();
+  assert((await currentImage()) !== blackPhoto);
+  assert(await el(".fallbackNote").isVisible());
+  await role("Black").click();
+  await role("View photo 2").click();
+  await role("Black").click();
+  assert((await currentImage()) === blackPhoto);
+  await go("admin/products/" + sample.id);
+  await role("Black").click();
+  await role("Save product").click();
+  await el(".saveNotice").waitFor();
+  assert(
+    (await stored()).products[0].images.every(
+      (src) => !src.includes("#aa-colour="),
+    ),
+  );
+  console.log("General photos and removing a colour passed");
   console.log(
     "Hide, save, reload, bra sizes, availability and hidden by default passed",
   );

@@ -201,6 +201,8 @@ try {
   await p.locator(".availability summary").click();
   await p.getByRole("button", { name: "M · Pink", exact: true }).click();
   await field("Add photos").setInputFiles(["public/rose.jpg", "public/1.jpg"]);
+  await field("Colour for photo 1").selectOption("Pink");
+  await field("Colour for photo 2").selectOption("Black");
   await click("Set cover");
   assert.equal(uploads, 0);
   await check();
@@ -208,6 +210,9 @@ try {
   await p.locator(".stockItem").getByText("Rose Test").waitFor();
   assert.equal(uploads, 2);
   assert.equal(content.products[0].slug, "rose-test");
+  const references = content.products[0].images;
+  assert(references[0].endsWith("#aa-colour=Black"));
+  assert(references[1].endsWith("#aa-colour=Pink"));
   assert.deepEqual(content.products[0].sizes, [
     "M · Black",
     "L · Black",
@@ -224,6 +229,9 @@ try {
   assert.equal(content.products[0].in_stock, false);
   assert.equal(content.products[0].is_active, true);
   await click("Edit");
+  assert.equal(await field("Colour for photo 1").inputValue(), "Black");
+  assert.equal(await field("Colour for photo 2").inputValue(), "Pink");
+  await p.getByLabel("In stock", { exact: false }).check();
   await field("Product name").fill("Updated name");
   await click("Save product");
   await p.locator(".stockItem").getByText("Updated name").waitFor();
@@ -233,6 +241,20 @@ try {
     "L · Pink",
   ]);
   assert.equal(uploads, 2);
+  assert.deepEqual(content.products[0].images, references);
+  await p.goto(server.resolvedUrls.local[0] + "product/rose-test");
+  await click("L");
+  for (const [i, colour] of ["Black", "Pink"].entries()) {
+    await p.locator('.variants [aria-label="' + colour + '"]').click();
+    const expected =
+      "https://mock.invalid/storage/v1/object/public/product-images/" +
+      references[i].split("#")[0];
+    assert.equal(
+      await p.locator(".gallery .enlarge img").getAttribute("src"),
+      expected,
+    );
+  }
+  await p.goto(root + "/products");
   await click("Edit");
   await click("Remove product");
   await click("Delete product");

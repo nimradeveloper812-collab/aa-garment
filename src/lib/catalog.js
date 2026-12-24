@@ -1,5 +1,6 @@
 import { bands, cups, combinations } from "./variants";
 import { instagram, reelStyles } from "./reelStyles";
+import { resolveGallery } from "./productPhotos";
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: key } = import.meta.env;
 export const demo = location.protocol === "file:" || (!url && !key);
 const names = [
@@ -323,7 +324,10 @@ function sampleStore() {
   const source = localPreview && previewCatalogue();
   return {
     categories: source ? source.categories : categories,
-    products: source ? source.products.filter((p) => p.is_active) : featured,
+    products: (source
+      ? source.products.filter((p) => p.is_active)
+      : featured
+    ).map((p) => resolveGallery(p)),
     testMode: true,
     settings: {
       instagram_url: instagram,
@@ -389,13 +393,13 @@ export async function catalog() {
   ]);
   return {
     categories: cats,
-    products: items.map((p) => ({
-      ...p,
-      images: (p.images || []).map(
+    products: items.map((p) =>
+      resolveGallery(
+        p,
         (path) =>
           db.storage.from("product-images").getPublicUrl(path).data.publicUrl,
       ),
-    })),
+    ),
     settings: settings || {},
   };
 }

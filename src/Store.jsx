@@ -10,6 +10,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import { price, money, demo, whatsapp } from "./lib/catalog";
+import { photoIndex } from "./lib/productPhotos";
 import { instagram } from "./lib/reelStyles";
 const Context = createContext(null);
 const useShop = () => useContext(Context);
@@ -80,9 +81,12 @@ function Meta({ title, desc }) {
   );
 }
 export function withColour(p, colour) {
-  const image = p?.colourPhotos?.[colour];
-  return image ? { ...p, images: [image] } : p;
+  if (!p || !colour || !p.images.length) return p;
+  const i = photoIndex(p, colour);
+  return { ...p, images: [p.images[i]], photoColours: [p.photoColours[i]] };
 }
+const photoAlt = (p, i) =>
+  p.name + " — " + (p.photoColours?.[i] || "view " + (i + 1));
 function Photo({ p, i = 0 }) {
   const src = p?.images[i];
   return src ? (
@@ -90,7 +94,7 @@ function Photo({ p, i = 0 }) {
       loading="lazy"
       className="photo"
       src={asset(src)}
-      alt={p.name + " — view " + (i + 1)}
+      alt={photoAlt(p, i)}
       onError={(e) => {
         e.currentTarget.alt = "Photo unavailable";
       }}
@@ -1391,19 +1395,7 @@ function Qty({ n, set, item = "item" }) {
     </div>
   );
 }
-function Gallery({ p, colour, onColour }) {
-  const dialog = useRef(null);
-  const [index, setIndex] = useState(0);
-  const shades = p.colourPhotos && Object.keys(p.colourPhotos);
-  const i = shades
-    ? Math.max(0, shades.indexOf(colour))
-    : index < p.images.length
-      ? index
-      : 0;
-  function show(j) {
-    if (shades) onColour(shades[j]);
-    else setIndex(j);
-  }
+function Gallery({ p, i, show, dialog }) {
   const move = (step) => show((i + step + p.images.length) % p.images.length);
   if (!p.images.length)
     return (
@@ -1428,7 +1420,9 @@ function Gallery({ p, colour, onColour }) {
             className={"thumb " + (i === j ? "chosen" : "")}
             aria-pressed={i === j}
             aria-label={
-              shades ? "Select " + shades[j] : "View photo " + (j + 1)
+              p.photoColours[j]
+                ? "Select " + p.photoColours[j]
+                : "View photo " + (j + 1)
             }
             onClick={() => show(j)}
           >
@@ -1454,7 +1448,7 @@ function Gallery({ p, colour, onColour }) {
         >
           ×
         </button>
-        <img loading="lazy" src={asset(p.images[i])} alt={p.name} />
+        <img loading="lazy" src={asset(p.images[i])} alt={photoAlt(p, i)} />
         {p.images.length > 1 && (
           <div className="viewerControls">
             <button aria-label="Previous photo" onClick={() => move(-1)}>
@@ -1555,6 +1549,8 @@ function Product({ quick, initial, editing, close }) {
     nav = useNavigate();
   const p = quick || products.find((p) => p.slug === slug);
   const sizesRef = useRef(null);
+  const viewer = useRef(null);
+  const [viewedPhoto, viewPhoto] = useState(null);
   const route = useLocation();
   const [selected, setSelected] = useState(() => {
       const requested = editing
@@ -1595,6 +1591,14 @@ function Product({ quick, initial, editing, close }) {
         )
         .slice(0, 4);
   const { rows, fields } = dimensions(p.sizes);
+  const activePhoto =
+    viewedPhoto !== null && p.images[viewedPhoto]
+      ? viewedPhoto
+      : photoIndex(p, selected.colour);
+  const showingFallback =
+    selected.colour &&
+    p.photoColours.some(Boolean) &&
+    !p.photoColours.includes(selected.colour);
   const size = rows.find((row) =>
     fields.every((f) => selected[f.key] === row[f.key]),
   )?.value;
@@ -1607,8 +1611,39 @@ function Product({ quick, initial, editing, close }) {
       for (const later of fields.slice(fields.indexOf(field) + 1))
         delete next[later.key];
     }
+    if (
+      field.key === "colour" ||
+      next.colour !== selected.colour ||
+      p.photoColours[viewedPhoto]
+    )
+      viewPhoto(null);
     setSelected(next);
     M("");
+  }
+  function showPhoto(index) {
+    const colour = p.photoColours[index];
+    const field = fields.find((f) => f.key === "colour");
+    if (!colour || !field) {
+      viewPhoto(index);
+      return;
+    }
+    const available = rows.some(
+      (row) =>
+        row.colour === colour &&
+        (!selected.size || row.size === selected.size) &&
+        (!selected.cup || row.cup === selected.cup),
+    );
+    if (available) pick(field, colour);
+    else {
+      // Allow browsing a photo without adding an unavailable size/colour pair.
+      viewPhoto(index);
+      const next = { ...selected };
+      delete next.colour;
+      setSelected(next);
+      M(
+        colour + " is unavailable in this size. Choose another size or colour.",
+      );
+    }
   }
   function add(go) {
     if (!size) {
@@ -1694,16 +1729,7 @@ function Product({ quick, initial, editing, close }) {
         {quick ? (
           <Photo p={withColour(p, selected.colour)} />
         ) : (
-          <Gallery
-            p={p}
-            colour={selected.colour}
-            onColour={(value) =>
-              pick(
-                fields.find((f) => f.key === "colour"),
-                value,
-              )
-            }
-          />
+          <Gallery p={p} i={activePhoto} show={showPhoto} dialog={viewer} />
         )}
         <div>
           {editing ? (
@@ -1759,6 +1785,10 @@ function Product({ quick, initial, editing, close }) {
                     </legend>
                     <div>
                       {f.values.map((value) => {
+                        const photo =
+                          f.key === "colour"
+                            ? p.photoColours.indexOf(value)
+                            : -1;
                         const possible = rows.some(
                           (row) =>
                             row[f.key] === value &&
@@ -1782,15 +1812,49 @@ function Product({ quick, initial, editing, close }) {
                             aria-label={value}
                             onClick={() => pick(f, value)}
                           >
-                            {f.key === "colour" && <Swatch name={value} />}
+                            {photo >= 0 ? (
+                              <img
+                                className="variantPhoto"
+                                loading="lazy"
+                                alt=""
+                                src={asset(p.images[photo])}
+                              />
+                            ) : (
+                              f.key === "colour" && <Swatch name={value} />
+                            )}
                             {value}
                           </button>
                         );
                       })}
                     </div>
+                    {f.key === "colour" && showingFallback && (
+                      <small className="fallbackNote" role="status">
+                        No separate photo for {selected.colour}. Showing a
+                        product photo.
+                      </small>
+                    )}
                   </fieldset>
                 ))}
               </div>
+              {!quick &&
+                selected.colour &&
+                p.photoColours.includes(selected.colour) && (
+                  <button
+                    type="button"
+                    className="showSelectedPhoto"
+                    onClick={() => {
+                      viewPhoto(null);
+                      viewer.current?.showModal();
+                    }}
+                  >
+                    <img
+                      alt=""
+                      src={asset(p.images[photoIndex(p, selected.colour)])}
+                    />
+                    <span>View {selected.colour} photo</span>
+                    <Icon name="zoom" />
+                  </button>
+                )}
               {size && (
                 <p className="picked" role="status">
                   Selected <strong>{size}</strong>

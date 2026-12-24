@@ -1,12 +1,15 @@
 import { api, read, rows } from "./common";
 import { localPreview, previewCatalogue, previewKey } from "../lib/catalog";
+import { readPhoto } from "../lib/productPhotos";
 const pictures = () => api.storage.from("product-images");
-export const image = (path) =>
-  localPreview
+export function image(ref) {
+  const { path } = readPhoto(ref);
+  return localPreview
     ? path.startsWith("data:image/")
       ? path
       : "public/" + path
     : pictures().getPublicUrl(path).data.publicUrl;
+}
 export const slug = (name) =>
   name
     .normalize("NFKD")
@@ -63,21 +66,8 @@ export async function saveRecord(table, id, changes) {
     if (id) {
       const prev = list[i];
       const next = { ...prev, ...changes };
-      // Sample galleries have a separate per-colour index. Don't leave stale links.
-      if (prev.colourPhotos && changes.images) {
-        const pairs = Object.entries(prev.colourPhotos);
-        const ordered = next.images.map((path) =>
-          pairs.find(([, photo]) => path === photo),
-        );
-        if (
-          ordered.every(
-            (pair) =>
-              pair && next.sizes.some((v) => v.endsWith(" · " + pair[0])),
-          )
-        )
-          next.colourPhotos = Object.fromEntries(ordered);
-        else delete next.colourPhotos;
-      }
+      // A full save has moved any sample assignments into the image references.
+      if (changes.images) delete next.colourPhotos;
       list[i] = next;
     } else {
       id = crypto.randomUUID();

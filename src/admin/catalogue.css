@@ -995,7 +995,9 @@
 .owner .dropPhotos.dragOver {
   background: #fbeaf3;
 }
-.owner .productStep :is(.dropPhotos, .replacePhoto):focus-within {
+.owner
+  .productStep
+  :is(.dropPhotos, .replacePhoto, .missingShades label):focus-within {
   outline: 2px solid var(--wine);
   outline-offset: 2px;
 }
@@ -1027,6 +1029,65 @@
   object-fit: contain;
   background: #fcf7fa;
   border-radius: 6px;
+}
+.owner .colourAssignments {
+  padding: 16px;
+  margin-bottom: 15px;
+  border-radius: 10px;
+  background: #fcf3f7;
+}
+.owner .assignmentTitle,
+.owner .missingShades,
+.owner .missingShades label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.owner .assignmentTitle {
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+.owner .assignmentTitle span,
+.owner .previewShade {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--wine);
+}
+.owner .previewShade {
+  margin-bottom: 10px;
+}
+.owner .missingShades {
+  margin-top: 14px;
+}
+.owner .missingShades label {
+  background: white;
+  position: relative;
+  margin: 0;
+  border-radius: 8px;
+  padding: 9px 12px;
+  min-height: 44px;
+  border: 1px solid #d7b7c5;
+  color: var(--wine);
+}
+.owner .missingShades label:hover {
+  border-color: var(--wine);
+}
+.owner .work .missingShades svg {
+  width: 16px;
+}
+.owner .colourAssignments button {
+  gap: 9px;
+  margin-top: 4px;
+}
+.owner .photoTile .photoColour {
+  margin: 10px 0 2px;
+  font-size: 13px;
+}
+.owner .photoColour select {
+  margin: 4px 0 0;
+  min-height: 44px;
 }
 .owner .tileActions,
 .owner .tileActions > div,

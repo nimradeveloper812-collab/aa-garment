@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import { Icon } from "../Store";
 import { money, localPreview } from "../lib/catalog";
+import { productPhotos } from "../lib/productPhotos";
+import { unique, variant } from "../lib/variants";
 import { Input, useAction, useData } from "./common";
 import { prices, slug, categories, getProduct, saveRecord } from "./inventory";
 import {
@@ -44,7 +46,7 @@ function useExitWarning(changed) {
     };
   }, [changed]);
 }
-const steps = ["Details", "Photos", "Sizes & colours", "Visibility"];
+const steps = ["Details", "Sizes & colours", "Photos", "Visibility"];
 function jump(index) {
   const el = document.getElementById("step-" + index);
   el?.focus({ preventScroll: true });
@@ -141,7 +143,7 @@ function CategoryPicker({ cats, category, change, added }) {
     </>
   );
 }
-function ListingPreview({ draft, photos, category, values }) {
+function ListingPreview({ draft, photos, category, values, colours }) {
   const [index, setIndex] = useState(0);
   const photo = photos[index] || photos[0];
   const regular = Number(draft.price),
@@ -160,7 +162,7 @@ function ListingPreview({ draft, photos, category, values }) {
         <button
           type="button"
           className="placeholderCover"
-          onClick={() => jump(1)}
+          onClick={() => jump(2)}
         >
           <Icon name="plus" />
           Add a cover photo
@@ -173,12 +175,21 @@ function ListingPreview({ draft, photos, category, values }) {
               type="button"
               key={i}
               aria-pressed={item === photo}
-              aria-label={"Preview photo " + (i + 1)}
+              aria-label={
+                item.colour && colours.includes(item.colour)
+                  ? "Preview " + item.colour
+                  : "Preview photo " + (i + 1)
+              }
               onClick={() => setIndex(i)}
             >
               <img src={photoSrc(item)} alt="" />
             </button>
           ))}
+        </div>
+      )}
+      {photo?.colour && colours.includes(photo.colour) && (
+        <div className="previewShade" aria-live="polite">
+          {photo.colour} photo
         </div>
       )}
       <small>{category?.name || "Choose a category"}</small>
@@ -224,9 +235,7 @@ function Edit({ p, cats: initial }) {
   });
   const [manual, setManual] = useState(!!p.id);
   const [options, changeOptions] = useState(() => readOptions(p.sizes));
-  const [photos, setPhotos] = useState(() =>
-    (p.images || []).map((path) => ({ path })),
-  );
+  const [photos, setPhotos] = useState(() => productPhotos(p));
   const [dirty, changed] = useState(false);
   const [progress, working] = useState("");
   const { busy, run, message, clearMessage } = useAction();
@@ -235,6 +244,11 @@ function Edit({ p, cats: initial }) {
     loc = useLocation();
   const back = "/admin/products" + loc.search;
   const values = availableOptions(options);
+  const activeColours = unique(values.map((v) => variant(v).colour));
+  const colours =
+    values.length || options.mode === "custom"
+      ? activeColours
+      : options.colours;
   const category = cats.find((c) => c.id === draft.category_id);
   useExitWarning(dirty || !!progress);
   function patch(update) {
@@ -277,7 +291,7 @@ function Edit({ p, cats: initial }) {
         throw error;
       }
       if (!values.length || values.some((v) => v.length > 60)) {
-        jump(2);
+        jump(1);
         throw Error(
           !values.length
             ? options.mode === "bra"
@@ -287,7 +301,7 @@ function Edit({ p, cats: initial }) {
         );
       }
       try {
-        const images = await savePhotos(photos, working);
+        const images = await savePhotos(photos, activeColours, working);
         working("Saving product…");
         const row = {
           ...draft,
@@ -396,18 +410,6 @@ function Edit({ p, cats: initial }) {
               </details>
             </Section>
             <Section index={1}>
-              <Photos
-                photos={photos}
-                change={(items) => {
-                  clearMessage();
-                  changed(true);
-                  setPhotos(items);
-                }}
-                working={working}
-                busy={busy || !!progress}
-              />
-            </Section>
-            <Section index={2}>
               <SizeFields
                 options={options}
                 change={(o) => {
@@ -416,6 +418,20 @@ function Edit({ p, cats: initial }) {
                   changeOptions(o);
                 }}
                 values={values}
+              />
+            </Section>
+            <Section index={2}>
+              <Photos
+                photos={photos}
+                colours={colours}
+                chooseColours={() => jump(1)}
+                change={(items) => {
+                  clearMessage();
+                  changed(true);
+                  setPhotos(items);
+                }}
+                working={working}
+                busy={busy || !!progress}
               />
             </Section>
             <Section index={3}>
@@ -449,6 +465,7 @@ function Edit({ p, cats: initial }) {
             draft={draft}
             category={category}
             values={values}
+            colours={colours}
           />
         </div>
       </fieldset>
