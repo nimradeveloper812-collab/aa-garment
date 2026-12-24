@@ -43,10 +43,53 @@ createRoot(document.getElementById("root")).render(
 );
 
 function WhatsAppLink() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const link = React.useRef(null);
+  React.useEffect(() => {
+    const button = link.current;
+    // Check the resting position after scrolling, not on every animation frame.
+    function placeButton() {
+      const { left, height } = button.getBoundingClientRect();
+      const bottom =
+        window.innerHeight - parseFloat(getComputedStyle(button).bottom);
+      const controls = document.querySelectorAll(
+        "main button, main .btn, main input, main select, main textarea, main summary, .reelInfo a, .bagTotals .row, .summary .row",
+      );
+      let edge = bottom;
+      for (const el of Array.from(controls).reverse()) {
+        const rect = el.getBoundingClientRect();
+        if (
+          rect.right > left &&
+          rect.top < edge + 4 &&
+          rect.bottom > edge - height - 4 &&
+          rect.height > 0 &&
+          rect.height < 100 &&
+          bottom - rect.top < 135
+        ) {
+          edge = rect.top - 10;
+        }
+      }
+      button.style.setProperty("--chat-lift", edge - bottom + "px");
+    }
+    let timer;
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(placeButton, 90);
+    }
+    const observer = new ResizeObserver(schedule);
+    observer.observe(document.getElementById("root"));
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [pathname, search]);
   return (
     <a
-      key={pathname}
+      ref={link}
       className="wa"
       href="https://wa.me/923059470906"
       target="_blank"

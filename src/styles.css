@@ -257,6 +257,7 @@ footer {
 }
 .wa {
   position: fixed;
+  transform: translateY(var(--chat-lift, 0px));
   bottom: 20px;
   right: max(16px, env(safe-area-inset-right));
   border-radius: 50%;
@@ -273,6 +274,9 @@ footer {
   outline-color: #075e54;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .wa {
+    transition: transform 0.18s ease-out;
+  }
   .wa::before {
     content: "";
     position: absolute;
@@ -280,7 +284,7 @@ footer {
     border-radius: inherit;
     border: 2px solid #25d366;
     pointer-events: none;
-    animation: chatPulse 2.2s ease-out 2 forwards;
+    animation: chatPulse 2.2s ease-out infinite;
   }
   .wa:is(:hover, :focus-visible) svg {
     transform: scale(1.08);
@@ -1588,8 +1592,8 @@ footer .footlinks a {
     align-items: stretch;
     justify-content: space-evenly;
     gap: 0;
-    padding: 4px calc(56px + env(safe-area-inset-right))
-      max(4px, env(safe-area-inset-bottom)) 3px;
+    padding: 4px max(3px, env(safe-area-inset-right))
+      max(4px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left));
     background: #fffbfa;
     border-top: 1px solid #e4d7d1;
     box-shadow: 0 -3px 22px #4523350d;
@@ -1654,8 +1658,8 @@ footer .footlinks a {
   }
   .wa {
     z-index: 7;
-    bottom: calc(7px + max(4px, env(safe-area-inset-bottom)));
-    right: calc(5px + env(safe-area-inset-right));
+    bottom: calc(79px + max(4px, env(safe-area-inset-bottom)));
+    right: calc(14px + env(safe-area-inset-right));
     width: 48px;
     height: 48px;
   }
@@ -1663,7 +1667,7 @@ footer .footlinks a {
     width: 27px;
   }
   html:has(.quickNav) {
-    scroll-padding-block: 14px calc(80px + env(safe-area-inset-bottom));
+    scroll-padding-block: 14px calc(142px + env(safe-area-inset-bottom));
   }
   .campaign p {
     font-size: 15px;
@@ -1731,11 +1735,10 @@ footer .footlinks a {
 }
 @media (max-height: 480px) and (max-width: 680px) {
   .wa {
-    bottom: 12px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
   }
   .quickNav {
     position: static;
-    padding-right: 3px;
     border-bottom: 1px solid #ead9d3;
   }
   .masthead ~ footer {
@@ -2957,10 +2960,24 @@ html:has(.quickShop[open]) {
 }
 .deliveryMeter progress {
   display: block;
-  accent-color: #67304d;
+  appearance: none;
+  background: #efd6e2;
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+  accent-color: var(--wine);
   width: 100%;
-  height: 12px;
+  height: 8px;
   margin: 16px 0 6px;
+}
+.deliveryMeter progress::-webkit-progress-bar {
+  background: #efd6e2;
+}
+.deliveryMeter progress::-webkit-progress-value {
+  background: var(--wine);
+}
+.deliveryMeter progress::-moz-progress-bar {
+  background: var(--wine);
 }
 @media (max-width: 900px) {
   .bagLayout {

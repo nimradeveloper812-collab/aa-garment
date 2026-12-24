@@ -10,6 +10,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import { price, money, demo, whatsapp } from "./lib/catalog";
+import { instagram } from "./lib/reelStyles";
 const Context = createContext(null);
 const useShop = () => useContext(Context);
 const shop = (c) => "/shop?category=" + encodeURIComponent(c.slug);
@@ -17,6 +18,7 @@ const path = (p) => "/product/" + encodeURIComponent(p.slug);
 const asset = (s) =>
   location.protocol === "file:" ? "public/" + s : demo ? "/" + s : s;
 const icons = {
+  play: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z",
   tag: "M3 3h8l10 10-8 8L3 11ZM8 8h.1",
   layers: "M2 7 12 2l10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5",
   check: "M4 12l5 5L20 6",
@@ -626,7 +628,9 @@ const departments = {
   Loungewear: ["tops", "bottoms"],
   Essentials: ["bras", "underwear", "shapewear", "stockings"],
 };
+const reelCollection = "Shop Reels";
 function inGroup(categories, name, p) {
+  if (name === reelCollection) return Boolean(p.reel);
   return (
     !name ||
     departments[name]?.includes?.(
@@ -639,6 +643,7 @@ function DepartmentLinks({ active, onChange }) {
   const options = Object.keys(departments).filter((d) =>
     products.some((p) => inGroup(categories, d, p)),
   );
+  if (products.some((p) => p.reel)) options.unshift(reelCollection);
   return (
     <div className="departments" role="group" aria-label="Browse by department">
       {["", ...options].map((value) => (
@@ -735,6 +740,14 @@ function Home() {
         desc="Explore AA Garments Pakistan for satin pyjamas, lingerie, bridal sets and everyday essentials."
       />
       <nav className="styleRail" aria-label="Shop collections">
+        {products.some((p) => p.reel) && (
+          <Link
+            className="shopReels"
+            to={"/shop?department=" + encodeURIComponent(reelCollection)}
+          >
+            <Icon name="play" /> {reelCollection}
+          </Link>
+        )}
         {products.some(
           (p) => p.sale_price != null && p.sale_price < p.price,
         ) && (
@@ -833,7 +846,9 @@ export function matchesCategory(c, term) {
 export function findSelection(p, categories, query = "", filters = {}) {
   const category = categories.find((c) => c.id === p.category_id);
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const title = p.name.toLowerCase();
+  const title = (
+    p.name + (p.reel ? " instagram reels " + (p.styleCode || "") : "")
+  ).toLowerCase();
   const shadeWords = new Set(
     terms.length
       ? p.sizes.flatMap((v) => variant(v).colour.toLowerCase().split(" "))
@@ -1026,7 +1041,8 @@ function Shop() {
     const n = new URLSearchParams(q);
     n.delete("page");
     if (key === "department" || key === "category") {
-      n.delete(key === "department" ? "category" : "department");
+      if (key === "department") n.delete("category");
+      else if (n.get("department") !== reelCollection) n.delete("department");
       n.delete("size");
       n.delete("cup");
       n.delete("colour");
@@ -1115,6 +1131,7 @@ function Shop() {
     cup = q.get("cup"),
     colour = q.get("colour"),
     available = q.get("stock") === "yes";
+  const reelsOnly = department === reelCollection;
   const scoped = products.filter(
     (p) =>
       (!filter || p.category_id === cat?.id) &&
@@ -1177,7 +1194,9 @@ function Shop() {
             <h1>
               {term
                 ? "Search results"
-                : cat?.name || department || (sale ? "Sale" : "Shop all")}
+                : reelsOnly
+                  ? reelCollection
+                  : cat?.name || department || (sale ? "Sale" : "Shop all")}
             </h1>
             {cat && <Favorite item={cat} category />}
           </div>
@@ -1208,7 +1227,7 @@ function Shop() {
       </div>
       <div className="catalogueTools">
         <DepartmentLinks
-          active={cat ? null : department}
+          active={cat && !reelsOnly ? null : department}
           onChange={(value) => update("department", value)}
         />
         <div className="shopActions">
@@ -1258,11 +1277,17 @@ function Shop() {
             onChange={(e) => update("category", e.target.value)}
           >
             <option value="">All categories</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.slug}>
-                {c.name}
-              </option>
-            ))}
+            {categories
+              .filter(
+                (c) =>
+                  !reelsOnly ||
+                  products.some((p) => p.reel && p.category_id === c.id),
+              )
+              .map((c) => (
+                <option key={c.id} value={c.slug}>
+                  {c.name}
+                </option>
+              ))}
           </select>
           {filters.map((f) => (
             <select
@@ -1354,6 +1379,12 @@ function Shop() {
           </Link>
         )}
       </div>
+      {reelsOnly && (
+        <p className="reelNote">
+          Sample images and prices. Open a style to see the original Instagram
+          reel.
+        </p>
+      )}
       <Cards
         selections={selections}
         rows={rows.slice((page - 1) * limit, page * limit)}
@@ -1574,6 +1605,7 @@ function Product({ quick, initial, editing, close }) {
     [n, N] = useState(editing?.qty || 1),
     [msg, M] = useState("");
   if (!p) return <Missing />;
+  const reel = p.colourReels?.[selected.colour] || p.reel;
   const category = categories.find((c) => c.id === p.category_id);
   const related = quick
     ? []
@@ -1704,6 +1736,21 @@ function Product({ quick, initial, editing, close }) {
             <Favorite item={p} />
           </div>
           <Price p={p} />
+          {reel && (
+            <div className="reelInfo">
+              <a
+                href={instagram + "reel/" + reel + "/"}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Icon name="play" /> Watch on Instagram <Icon name="diagonal" />
+              </a>
+              <small>
+                {p.styleCode && "Style " + p.styleCode + " · "}Sample image and
+                price
+              </small>
+            </div>
+          )}
           {!quick && (
             <p className="my-5 whitespace-pre-line">{p.description}</p>
           )}

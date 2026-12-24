@@ -577,8 +577,49 @@ main .editorial .lookLink img {
   color: #67304d;
 }
 .styleRail .saleLink {
-  color: #923932;
+  color: #9b285d;
   font-weight: 650;
+}
+.styleRail .shopReels,
+.reelInfo a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 650;
+  color: #79234d;
+}
+.shopReels svg,
+.reelInfo svg {
+  width: 19px;
+  height: 19px;
+}
+.reelInfo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  margin: 10px 0;
+}
+.reelInfo a {
+  min-height: 44px;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.reelInfo small,
+.reelNote {
+  color: #71425b;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.reelNote {
+  margin: 0 0 18px;
+}
+@media (max-width: 960px) {
+  .styleRail {
+    padding: 0 5%;
+    justify-content: flex-start;
+  }
 }
 .restoreItem,
 .addedMessage {
@@ -772,6 +813,13 @@ html:has(.receipt[open]) {
     gap: 16px;
   }
 }
+@media (max-width: 680px) {
+  .finderTabs {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    padding-right: 55px;
+  }
+}
 @media (max-width: 580px) {
   .braFinder {
     display: grid;
@@ -918,5 +966,11 @@ main .campaign.rose .label {
   }
   #root .styleCard .price {
     font-size: 14px;
+  }
+}
+@container (max-width: 155px) {
+  .styleCard .cardColours small {
+    position: absolute;
+    clip-path: inset(50%);
   }
 }

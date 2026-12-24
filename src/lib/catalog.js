@@ -1,4 +1,5 @@
 import { bands, cups, combinations } from "./variants";
+import { instagram, reelStyles } from "./reelStyles";
 import { createClient } from "@supabase/supabase-js";
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: key } = import.meta.env;
 export const demo = location.protocol === "file:" || (!url && !key);
@@ -227,8 +228,27 @@ const colourOptions = [
   ["Sand", "Black"],
   ["Blue floral", "Pink"],
 ];
-const products = samples.map(
-  ({ image, name, category, price, description }) => ({
+function sampleProduct({
+  image,
+  name,
+  category,
+  price,
+  description,
+  reel,
+  colourReels,
+  hasColourPhotos = [3, 17].includes(image),
+  styleCode,
+  colours = colourOptions[image],
+  bandAndCup = [1, 3, 17].includes(image),
+  sizes = ["S", "M", "L", "XL"],
+}) {
+  const photo = (suffix = "") => (demo ? "" : "/") + image + suffix + ".jpg";
+  const colourPhotos = hasColourPhotos
+    ? Object.fromEntries(
+        colours.map((c, i) => [c, photo(i ? "-" + c.toLowerCase() : "")]),
+      )
+    : undefined;
+  return {
     id: "sample-" + image,
     name:
       image === 17
@@ -237,39 +257,40 @@ const products = samples.map(
           ? "Everyday T-Shirt Bra"
           : name,
     slug: slug(name),
-    colourPhotos: [3, 17].includes(image)
-      ? Object.fromEntries(
-          colourOptions[image].map((c, i) => [
-            c,
-            (demo ? "" : "/") +
-              image +
-              (i ? "-" + c.toLowerCase() : "") +
-              ".jpg",
-          ]),
-        )
-      : undefined,
+    colourPhotos,
+    reel,
+    colourReels,
+    styleCode,
     category_id: categories.find((c) => c.slug === category).id,
     price,
     description,
     sale_price:
       { 0: 3290, 4: 1790, 14: 4190, 19: 1590, 23: 3690 }[image] ?? null,
-    images: [
-      image + ".jpg",
-      ...(image === 0 ? ["rose.jpg"] : image === 12 ? ["sage.jpg"] : []),
-    ].map((src) => (demo ? src : "/" + src)),
-    sizes:
-      category === "bras" || image === 1
-        ? combinations(bands, cups, colourOptions[image])
-        : combinations(["S", "M", "L", "XL"], [], colourOptions[image]),
+    images: colourPhotos
+      ? Object.values(colourPhotos)
+      : [
+          photo(),
+          ...(image === 0
+            ? ["rose.jpg"]
+            : image === 12
+              ? ["sage.jpg"]
+              : []
+          ).map((src) => (demo ? src : "/" + src)),
+        ],
+    sizes: bandAndCup
+      ? combinations(bands, cups, colours)
+      : combinations(sizes, [], colours),
     in_stock: true,
-  }),
-);
+  };
+}
 // Mix collections on the first page, preserving the same IDs on every visit.
 const displayOrder = [
   23, 15, 14, 0, 17, 18, 19, 13, 20, 21, 22, 8, 1, 9, 2, 7, 6, 3, 5, 4, 12, 16,
   10, 11,
 ];
-const featured = displayOrder.map((i) => products[i]);
+const featured = [...reelStyles, ...displayOrder.map((i) => samples[i])].map(
+  sampleProduct,
+);
 // Sample checkout runs locally. A published product replaces the entire sample range.
 function sampleStore() {
   return {
@@ -277,6 +298,7 @@ function sampleStore() {
     products: featured,
     testMode: true,
     settings: {
+      instagram_url: instagram,
       delivery_fee: 200,
       free_delivery_above: 5000,
       jazzcash_number: "DEMO-JAZZ",
