@@ -1,3 +1,4 @@
+import { stockFor } from "./lib/stock";
 import { quote } from "./lib/orders";
 import { dimensions, palette, variant, unique } from "./lib/variants";
 import { useEffect, useRef, useState, useContext, createContext } from "react";
@@ -832,6 +833,7 @@ export function findSelection(p, categories, query = "", filters = {}) {
   if (!terms.length && !filters.size && !filters.cup && !filters.colour)
     return {};
   for (const value of p.sizes || []) {
+    if (filters.available && !stockFor(p, value)) continue;
     const { size, cup, colour, fit } = variant(value);
     if (
       (filters.size && filters.size !== size && filters.size !== fit) ||
@@ -874,7 +876,9 @@ function ShoppingFinder() {
   const [cup, setCup] = useState("");
   const rows = products
     .filter((p) => p.in_stock)
-    .flatMap((p) => (p.sizes || []).map(variant));
+    .flatMap((p) =>
+      (p.sizes || []).filter((v) => stockFor(p, v) > 0).map(variant),
+    );
   const colours = unique(rows.map((v) => v.colour));
   const sizes = unique(rows.filter((v) => !v.cup).map((v) => v.size));
   const bands = unique(rows.filter((v) => v.cup).map((v) => v.size));
@@ -1118,7 +1122,12 @@ function Shop() {
       (budget > 0 && price(p) > budget)
     )
       return false;
-    const match = findSelection(p, categories, term, { size, cup, colour });
+    const match = findSelection(p, categories, term, {
+      size,
+      cup,
+      colour,
+      available,
+    });
     if (match) selections.set(p.id, match);
     return !!match;
   });
@@ -1374,7 +1383,7 @@ function Shop() {
     </section>
   );
 }
-function Qty({ n, set, item = "item" }) {
+function Qty({ n, set, item = "item", max = 99 }) {
   return (
     <div className="qty">
       <button
@@ -1387,7 +1396,7 @@ function Qty({ n, set, item = "item" }) {
       <span aria-live="polite">{n}</span>
       <button
         aria-label={"Increase quantity for " + item}
-        disabled={n >= 99}
+        disabled={n >= max}
         onClick={() => set(n + 1)}
       >
         +
@@ -1547,7 +1556,9 @@ function Product({ quick, initial, editing, close }) {
   const { slug } = useParams(),
     { products, categories, cart, save, settings } = useShop(),
     nav = useNavigate();
-  const p = quick || products.find((p) => p.slug === slug);
+  const p = quick
+    ? products.find((p) => p.id === quick.id)
+    : products.find((p) => p.slug === slug);
   const sizesRef = useRef(null);
   const viewer = useRef(null);
   const [viewedPhoto, viewPhoto] = useState(null);
@@ -1602,14 +1613,25 @@ function Product({ quick, initial, editing, close }) {
   const size = rows.find((row) =>
     fields.every((f) => selected[f.key] === row[f.key]),
   )?.value;
+  const item = cart.find((x) => x.product_id === p.id && x.size === size);
+  const available = size ? stockFor(p, size) : 99;
+  const max = Math.max(
+    0,
+    available - (item && item !== editing ? item.qty : 0),
+  );
+  const overLimit = n > max;
   function pick(field, value) {
     const next = { ...selected, [field.key]: value };
     // Keep earlier choices and clear later ones only if the combination is unavailable.
     if (
-      !rows.some((row) => Object.keys(next).every((k) => row[k] === next[k]))
+      !rows.some(
+        (row) =>
+          stockFor(p, row.value) > 0 &&
+          Object.keys(next).every((k) => row[k] === next[k]),
+      )
     ) {
       for (const later of fields.slice(fields.indexOf(field) + 1))
-        delete next[later.key];
+        if (later.values.length > 1) delete next[later.key];
     }
     if (
       field.key === "colour" ||
@@ -1629,6 +1651,7 @@ function Product({ quick, initial, editing, close }) {
     }
     const available = rows.some(
       (row) =>
+        stockFor(p, row.value) > 0 &&
         row.colour === colour &&
         (!selected.size || row.size === selected.size) &&
         (!selected.cup || row.cup === selected.cup),
@@ -1659,12 +1682,10 @@ function Product({ quick, initial, editing, close }) {
           : "Choose an available combination.",
       );
     }
-    const item = cart.find((x) => x.product_id === p.id && x.size === size);
+    if (overLimit) return M("Choose an available quantity.");
     if (editing) {
       if (!cart.includes(editing))
         return M("Your cart changed. Close this window and try again.");
-      if (item && item !== editing && item.qty + n > 99)
-        return M("Maximum 99 per size.");
       save(
         item && item !== editing
           ? cart
@@ -1675,7 +1696,6 @@ function Product({ quick, initial, editing, close }) {
       close();
       return;
     }
-    if ((item?.qty || 0) + n > 99) return M("Maximum 99 per size.");
     save(
       item
         ? cart.map((x) => (x === item ? { ...x, qty: x.qty + n } : x))
@@ -1789,7 +1809,7 @@ function Product({ quick, initial, editing, close }) {
                           f.key === "colour"
                             ? p.photoColours.indexOf(value)
                             : -1;
-                        const possible = rows.some(
+                        const matching = rows.filter(
                           (row) =>
                             row[f.key] === value &&
                             fields
@@ -1800,16 +1820,21 @@ function Product({ quick, initial, editing, close }) {
                                   selected[prev.key] === row[prev.key],
                               ),
                         );
+                        const possible = matching.some(
+                          (row) => stockFor(p, row.value) > 0,
+                        );
+                        const soldOut = matching.length > 0 && !possible;
                         return (
                           <button
                             type="button"
                             disabled={!possible}
+                            data-sold-out={soldOut || undefined}
                             key={value}
                             className={
                               f.key === "colour" ? "colourOption" : "size"
                             }
                             aria-pressed={selected[f.key] === value}
-                            aria-label={value}
+                            aria-label={soldOut ? value + " · Sold out" : value}
                             onClick={() => pick(f, value)}
                           >
                             {photo >= 0 ? (
@@ -1823,6 +1848,7 @@ function Product({ quick, initial, editing, close }) {
                               f.key === "colour" && <Swatch name={value} />
                             )}
                             {value}
+                            {soldOut && <small>Sold out</small>}
                           </button>
                         );
                       })}
@@ -1858,11 +1884,36 @@ function Product({ quick, initial, editing, close }) {
               {size && (
                 <p className="picked" role="status">
                   Selected <strong>{size}</strong>
+                  {!available ? (
+                    " · Sold out"
+                  ) : max === 0 ? (
+                    <>
+                      {" "}
+                      · Cart limit reached.{" "}
+                      <Link to="/cart" className="underline" onClick={close}>
+                        View cart
+                      </Link>
+                    </>
+                  ) : overLimit ? (
+                    <>
+                      {" "}
+                      · Only {max} available.{" "}
+                      <button className="underline" onClick={() => N(max)}>
+                        Use {max}
+                      </button>
+                    </>
+                  ) : p.variant_stock && max <= 5 ? (
+                    " · " + max + " available"
+                  ) : null}
                 </p>
               )}
               <div className="purchaseRow">
-                <Qty n={n} set={N} />
-                <button className="btn" onClick={() => add(false)}>
+                <Qty n={n} set={N} max={max} />
+                <button
+                  className="btn"
+                  disabled={overLimit}
+                  onClick={() => add(false)}
+                >
                   <Icon name={editing ? "check" : "bag"} />
                   {editing ? "Save changes" : "Add to cart"}
                 </button>
@@ -1870,6 +1921,7 @@ function Product({ quick, initial, editing, close }) {
               {!editing && (
                 <button
                   className="btn outlineBtn w-full mt-3 buyNow"
+                  disabled={overLimit}
                   onClick={() => add(true)}
                 >
                   Buy now
@@ -1932,6 +1984,18 @@ function Cart() {
   }));
   const threshold = Number(settings.free_delivery_above);
   const ready = items.every((i) => i.ok) && items.length <= 40 && fee != null;
+  const same =
+    removed &&
+    cart.find(
+      (c) => c.product_id === removed.x.product_id && c.size === removed.x.size,
+    );
+  const canRestore =
+    removed &&
+    (same?.qty || 0) + removed.x.qty <=
+      stockFor(
+        products.find((p) => p.id === removed.x.product_id),
+        removed.x.size,
+      );
   return (
     <section
       className={"wrap max-w-3xl" + (!items.length ? " center" : " cartPage")}
@@ -1941,16 +2005,12 @@ function Cart() {
         <div className="restoreItem">
           <span role="status">
             {removed.name} · {removed.x.size} removed.
+            {!canRestore && " This quantity is no longer available."}
           </span>
           <button
+            disabled={!canRestore}
             onClick={() => {
-              const same = cart.find(
-                (c) =>
-                  c.product_id === removed.x.product_id &&
-                  c.size === removed.x.size,
-              );
               if (same) {
-                if (same.qty + removed.x.qty > 99) return;
                 save(
                   cart.map((c) =>
                     c === same ? { ...c, qty: c.qty + removed.x.qty } : c,
@@ -2038,6 +2098,7 @@ function Cart() {
                       <>
                         <Price p={p} />
                         <Qty
+                          max={stockFor(p, x.size)}
                           item={p.name + ", " + x.size}
                           n={x.qty}
                           set={(qty) =>
@@ -2045,10 +2106,30 @@ function Cart() {
                           }
                         />
                       </>
+                    ) : stockFor(p, x.size) > 0 ? (
+                      <p role="alert">
+                        Only {stockFor(p, x.size)} available.{" "}
+                        <button
+                          className="underline"
+                          onClick={() =>
+                            save(
+                              cart.map((a) =>
+                                a === x
+                                  ? { ...a, qty: stockFor(p, x.size) }
+                                  : a,
+                              ),
+                            )
+                          }
+                        >
+                          Use {stockFor(p, x.size)}
+                        </button>
+                      </p>
                     ) : (
-                      <p>
-                        This option is unavailable. Change it or remove the
-                        item.
+                      <p role="alert">
+                        {p?.sizes?.includes(x.size)
+                          ? "Sold out."
+                          : "This option is unavailable."}{" "}
+                        Change it or remove the item.
                       </p>
                     )}
                   </div>

@@ -32,7 +32,7 @@ export async function getProduct(id) {
   return p;
 }
 
-export async function saveRecord(table, id, changes) {
+export async function saveRecord(table, id, changes, version) {
   if (!localPreview) {
     const q = api.from(table);
     const request =
@@ -41,6 +41,7 @@ export async function saveRecord(table, id, changes) {
         : id
           ? q.update(changes).eq("id", id)
           : q.insert(changes);
+    if (id && changes && version != null) request.eq("stock_version", version);
     return read(request.select("id").single());
   }
   const data = previewCatalogue();
@@ -66,6 +67,13 @@ export async function saveRecord(table, id, changes) {
     if (id) {
       const prev = list[i];
       const next = { ...prev, ...changes };
+      if (table === "products") {
+        if ((prev.stock_version ?? 0) !== (version ?? 0))
+          throw Error(
+            "Stock changed. Reopen this product to see the latest quantities.",
+          );
+        next.stock_version = (prev.stock_version ?? 0) + 1;
+      }
       // A full save has moved any sample assignments into the image references.
       if (changes.images) delete next.colourPhotos;
       list[i] = next;

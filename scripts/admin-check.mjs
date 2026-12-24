@@ -147,11 +147,25 @@ try {
         },
       });
     if (method === "POST") {
-      list.push({ ...req.postDataJSON(), id: crypto.randomUUID() });
+      list.push({
+        ...req.postDataJSON(),
+        id: crypto.randomUUID(),
+        ...(table === "products" && { stock_version: 0, variant_stock: null }),
+      });
       return send(list.at(-1));
     }
     if (method === "DELETE") return send(list.pop());
     if (method === "PATCH") {
+      if (table === "products") {
+        const expected = "eq." + list[0].stock_version;
+        if (url.searchParams.get("stock_version") !== expected) {
+          return route.fulfill({
+            status: 406,
+            json: { code: "PGRST116", message: "Row changed" },
+          });
+        }
+        list[0].stock_version++;
+      }
       Object.assign(list[0], req.postDataJSON(), {
         updated_at: new Date().toISOString(),
       });
@@ -255,6 +269,48 @@ try {
     );
   }
   await p.goto(root + "/products");
+  await click("Quick edit");
+  await p.getByLabel(/Track stock by size/).check();
+  await field("Stock for M · Black").fill("2");
+  await field("Stock for L · Pink").fill("1");
+  await click("Save changes");
+  await show("3 in stock");
+  assert.deepEqual(content.products[0].variant_stock, {
+    "M · Black": 2,
+    "L · Black": 0,
+    "L · Pink": 1,
+  });
+  await click("Quick edit");
+  await field("Stock for L · Pink").fill("5");
+  content.products[0].stock_version++;
+  await click("Save changes");
+  await p
+    .locator(".quickEditBox [role=alert]")
+    .filter({ hasText: /record changed/ })
+    .waitFor();
+  assert.equal(content.products[0].variant_stock["L · Pink"], 1);
+  await p.keyboard.press("Escape");
+  await p.goto(server.resolvedUrls.local[0] + "product/rose-test");
+  await click("L");
+  assert(
+    await p.getByRole("button", { name: "Black · Sold out" }).isDisabled(),
+  );
+  await p.getByRole("button", { name: "Pink", exact: true }).click();
+  assert(
+    await p
+      .getByRole("button", { name: "Increase quantity for item" })
+      .isDisabled(),
+  );
+  await p.goto(root + "/products");
+  await click("Edit");
+  await field("Stock for L · Pink").fill("0");
+  await field("Stock for M · Black").fill("0");
+  await click("Save product");
+  await p.locator(".stockState .sold").waitFor();
+  assert.equal(content.products[0].in_stock, false);
+  console.log(
+    "Connected stock editing, stale update protection and sold out choices passed",
+  );
   await click("Edit");
   await click("Remove product");
   await click("Delete product");

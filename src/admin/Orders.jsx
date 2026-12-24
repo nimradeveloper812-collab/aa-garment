@@ -580,6 +580,18 @@ function Editor({ order: o, reload, saved }) {
               value={status}
               onChange={(e) => S(e.target.value)}
             />
+            {status !== o.order_status &&
+              o.order_items.some((i) => i.stock_session) && (
+                <small role="status">
+                  {status === "cancelled"
+                    ? "Saving will return units to options that are still tracked."
+                    : o.order_status === "cancelled"
+                      ? "Reopening will check and deduct stock again."
+                      : status === "returned"
+                        ? "Check returned items before adding them back to stock in Products."
+                        : null}
+                </small>
+              )}
             <Input
               title="Admin note"
               type="area"

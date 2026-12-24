@@ -230,6 +230,77 @@ try {
   console.log(
     "Hide, save, reload, bra sizes, availability and hidden by default passed",
   );
+  await go("cart");
+  await el(".line button[aria-label^='Remove ']").first().click();
+  await go("admin/products/" + sample.id);
+  await page.getByLabel(/Track stock by size/).check();
+  await lab("Quantity for all shown options").fill("1");
+  await role("Set all (4)").click();
+  await lab("Stock for 32A · Blush").fill("2");
+  for (const fit of ["32DD", "36A", "36DD"])
+    await lab("Stock for " + fit + " · Blush").fill("0");
+  assert.match(await el(".stockSummary").innerText(), /2 units/);
+  await role("Save product").click();
+  await el(".saveNotice").waitFor();
+  await page.reload();
+  await el(".stockItem").first().waitFor();
+  const quickStock = async () => {
+    await go("admin/products");
+    await lab("Find a product").fill("Test bra");
+    await el(".stockActions button").click();
+    await el(".stockSummary").waitFor();
+  };
+  await quickStock();
+  assert.equal(await lab("Stock for 32A · Blush").inputValue(), "2");
+  await lab("Stock for 36A · Blush").fill("1");
+  await width();
+  await role("Save changes").click();
+  await el(".saveNotice").waitFor();
+  const place = async () => {
+    await el("[name=name]").fill("Test Buyer");
+    await el("[name=phone]").fill("03000000000");
+    await el("[name=city]").fill("Lahore");
+    await el("[name=address]").fill("Test Street 1");
+    await page.getByRole("button", { name: /Place test order/ }).click();
+    await page.waitForURL("**/order-success");
+  };
+  await go("product/test-bra");
+  await role("32").click();
+  await role("A").click();
+  assert(await role("DD · Sold out").isDisabled());
+  await role("Increase quantity for item").click();
+  assert(await role("Increase quantity for item").isDisabled());
+  await role("Add to cart").click();
+  await el("dialog.receipt").waitFor();
+  await page.keyboard.press("Escape");
+  assert(await role("Add to cart").isDisabled());
+  assert.equal((await stored()).products[0].variant_stock["32A · Blush"], 2);
+  await go("cart");
+  assert(await el(".qty button").last().isDisabled());
+  await go("checkout");
+  await place();
+  let updated = (await stored()).products[0];
+  assert.equal(updated.variant_stock["32A · Blush"], 0);
+  assert.equal(updated.in_stock, true);
+  await go("product/test-bra");
+  assert(await role("32 · Sold out").isDisabled());
+  await role("36").click();
+  await role("A").click();
+  assert(await role("Increase quantity for item").isDisabled());
+  await role("Buy now").click();
+  await place();
+  await go("product/test-bra");
+  await el(".detail").getByText("Sold out", { exact: true }).waitFor();
+  assert.equal(await role("Buy now").count(), 0);
+  assert.equal((await stored()).products[0].in_stock, false);
+  await quickStock();
+  await lab("Stock for 32A · Blush").fill("1");
+  await role("Save changes").click();
+  await el(".saveNotice").waitFor();
+  assert.equal((await stored()).products[0].in_stock, true);
+  console.log(
+    "Per-option stock, cart limits, checkout, automatic sellout and restocking passed",
+  );
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

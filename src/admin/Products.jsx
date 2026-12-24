@@ -1,3 +1,5 @@
+import StockFields from "./StockFields";
+import { stockChanges, stockTotal } from "../lib/stock";
 import { useEffect, useState, useRef } from "react";
 import {
   Link,
@@ -23,6 +25,7 @@ export { ProductForm } from "./Editor";
 function QuickEdit({ product: p, close, done }) {
   const dialog = useRef(null);
   const { busy, run, message, clearMessage } = useAction();
+  const [counts, setCounts] = useState(p.variant_stock ?? null);
   const [draft, change] = useState({ ...p, sale_price: p.sale_price ?? "" });
   const patch = (values) => change((prev) => ({ ...prev, ...values }));
   useEffect(() => {
@@ -34,11 +37,17 @@ function QuickEdit({ product: p, close, done }) {
     e.preventDefault();
     run(async () => {
       const { is_active, in_stock } = draft;
-      await saveRecord("products", p.id, {
-        ...prices(draft.price, draft.sale_price),
-        is_active,
-        in_stock,
-      });
+      await saveRecord(
+        "products",
+        p.id,
+        {
+          ...prices(draft.price, draft.sale_price),
+          is_active,
+          in_stock,
+          ...stockChanges(p, counts, p.sizes),
+        },
+        p.stock_version,
+      );
       done(p.name + " updated.");
     });
   }
@@ -65,15 +74,27 @@ function QuickEdit({ product: p, close, done }) {
             <strong>{p.name}</strong>
           </div>
           <PriceFields draft={draft} patch={patch} />
-          <ListingOptions draft={draft} patch={patch} />
-          {message}
-          <div className="tools">
-            <button className="primary">
-              {busy ? "Saving…" : "Save changes"}
-            </button>
-            <button type="button" onClick={close}>
-              Cancel
-            </button>
+          <StockFields
+            values={p.sizes}
+            counts={counts}
+            change={setCounts}
+            saved={p.variant_stock != null}
+          />
+          <ListingOptions
+            draft={draft}
+            patch={patch}
+            tracked={counts !== null}
+          />
+          <div className="quickSave">
+            {message}
+            <div className="tools">
+              <button className="primary">
+                {busy ? "Saving…" : "Save changes"}
+              </button>
+              <button type="button" onClick={close}>
+                Cancel
+              </button>
+            </div>
           </div>
         </fieldset>
       </form>
@@ -305,7 +326,11 @@ export function Products() {
                         {p.is_active ? "Visible" : "Hidden"}
                       </span>
                       <small className={p.in_stock ? "" : "sold"}>
-                        {p.in_stock ? "In stock" : "Sold out"}
+                        {!p.in_stock
+                          ? "Sold out"
+                          : p.variant_stock
+                            ? stockTotal(p.variant_stock) + " in stock"
+                            : "In stock"}
                       </small>
                     </div>
                     <div className="stockActions">

@@ -58,24 +58,26 @@ export function PriceFields({ draft, patch }) {
     </>
   );
 }
-export function ListingOptions({ draft, patch }) {
+export function ListingOptions({ draft, patch, tracked }) {
   return (
     <div className="publishOptions">
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={draft.in_stock}
-          onChange={(e) => patch({ in_stock: e.target.checked })}
-        />
-        <span>
-          In stock
-          <small>
-            {draft.in_stock
-              ? "Available to order when visible."
-              : "Customers will see Sold out."}
-          </small>
-        </span>
-      </label>
+      {!tracked && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={draft.in_stock}
+            onChange={(e) => patch({ in_stock: e.target.checked })}
+          />
+          <span>
+            In stock
+            <small>
+              {draft.in_stock
+                ? "Available to order when visible."
+                : "Customers will see Sold out."}
+            </small>
+          </span>
+        </label>
+      )}
       <label className="check">
         <input
           type="checkbox"
@@ -264,8 +266,8 @@ function Availability({ options: o, patch, values }) {
         Available combinations · {values.length} of {count}
       </summary>
       <small>
-        Tap any size to switch it off for that colour. A tick means it can be
-        ordered.
+        Untick styles you do not sell. For a temporary sellout, keep the tick
+        and enter 0 under Stock &amp; visibility.
       </small>
       {(o.colours.length ? o.colours : [""]).map((colour) => (
         <fieldset key={colour}>

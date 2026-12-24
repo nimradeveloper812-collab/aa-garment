@@ -1,3 +1,4 @@
+import { stockFor } from "./lib/stock";
 import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import {
   Link,
@@ -319,7 +320,7 @@ export default function App() {
         prices = {};
       for (const x of cart) {
         const p = data.products.find((p) => p.id === x.product_id);
-        if (!p || !p.in_stock || !p.sizes?.includes(x.size)) {
+        if (x.qty > stockFor(p, x.size)) {
           H("An item in your cart is unavailable. Please review your cart.");
           continue;
         }

@@ -1,3 +1,5 @@
+import StockFields from "./StockFields";
+import { stockChanges } from "../lib/stock";
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import { Icon } from "../Store";
@@ -46,7 +48,7 @@ function useExitWarning(changed) {
     };
   }, [changed]);
 }
-const steps = ["Details", "Sizes & colours", "Photos", "Visibility"];
+const steps = ["Details", "Sizes & colours", "Photos", "Stock & visibility"];
 function jump(index) {
   const el = document.getElementById("step-" + index);
   el?.focus({ preventScroll: true });
@@ -233,6 +235,7 @@ function Edit({ p, cats: initial }) {
     is_active: !!p.is_active,
     in_stock: p.in_stock ?? true,
   });
+  const [counts, setCounts] = useState(p.variant_stock ?? null);
   const [manual, setManual] = useState(!!p.id);
   const [options, changeOptions] = useState(() => readOptions(p.sizes));
   const [photos, setPhotos] = useState(() => productPhotos(p));
@@ -244,6 +247,10 @@ function Edit({ p, cats: initial }) {
     loc = useLocation();
   const back = "/admin/products" + loc.search;
   const values = availableOptions(options);
+  const listing =
+    counts === null
+      ? draft
+      : { ...draft, in_stock: values.some((v) => Number(counts[v]) > 0) };
   const activeColours = unique(values.map((v) => variant(v).colour));
   const colours =
     values.length || options.mode === "custom"
@@ -301,17 +308,19 @@ function Edit({ p, cats: initial }) {
         );
       }
       try {
+        const stock = stockChanges(p, counts, values);
         const images = await savePhotos(photos, activeColours, working);
         working("Saving product…");
         const row = {
           ...draft,
           ...pricing,
+          ...stock,
           name: draft.name.trim(),
           description: draft.description.trim(),
           sizes: values,
           images,
         };
-        await saveRecord("products", p.id, row);
+        await saveRecord("products", p.id, row, p.stock_version);
         const saved =
           row.name +
           (row.is_active
@@ -435,7 +444,21 @@ function Edit({ p, cats: initial }) {
               />
             </Section>
             <Section index={3}>
-              <ListingOptions draft={draft} patch={patch} />
+              <StockFields
+                values={values}
+                counts={counts}
+                saved={p.variant_stock != null}
+                change={(next) => {
+                  setCounts(next);
+                  clearMessage();
+                  changed(true);
+                }}
+              />
+              <ListingOptions
+                draft={listing}
+                patch={patch}
+                tracked={counts !== null}
+              />
               {!photos.length && draft.is_active && (
                 <small className="priceError">
                   This product will appear without a photo.
@@ -462,7 +485,7 @@ function Edit({ p, cats: initial }) {
           <ListingPreview
             key={photoSrcKey(photos)}
             photos={photos}
-            draft={draft}
+            draft={listing}
             category={category}
             values={values}
             colours={colours}

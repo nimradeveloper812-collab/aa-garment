@@ -160,6 +160,90 @@ update site_settings set delivery_fee=200,free_delivery_above=1000,jazzcash_numb
     order([item], "cod", null, null, { ...customer, phone: "03000000000" }),
     /Too many/,
   );
+  const black = "36C · Black",
+    pink = "36C · Pink";
+  const setStock = (counts) =>
+    query("update products set sizes=$1,variant_stock=$2 where id=$3", [
+      [black, pink],
+      counts === null ? null : JSON.stringify(counts),
+      id,
+    ]);
+  const inventory = async () =>
+    (
+      await query(
+        "select variant_stock, in_stock,stock_version from products where id=$1",
+        [id],
+      )
+    )[0];
+  const buy = (...items) =>
+    order(items, "cod", null, null, { ...customer, phone: "03120000000" });
+  const one = { ...item, size: black, qty: 1 };
+  const two = { ...item, size: pink, qty: 2 };
+  const initial = { [black]: 1, [pink]: 2 };
+  const status = (receipt, value) =>
+    query("update orders set order_status=$1 where order_number=$2", [
+      value,
+      receipt,
+    ]);
+  await role("authenticated");
+  for (const bad of [
+    { [pink]: 2 },
+    { ...initial, L: 1 },
+    { ...initial, [pink]: -1 },
+    { ...initial, [black]: 1.5 },
+    { ...initial, [black]: "2" },
+    { ...initial, [black]: null },
+  ]) {
+    await assert.rejects(setStock(bad), /stock/);
+  }
+  await setStock(initial);
+  await status("AA-000001", "cancelled");
+  const before = await inventory();
+  assert.deepEqual(before.variant_stock, initial);
+  await role("anon");
+  await deny("update products set variant_stock=null");
+  await assert.rejects(buy(one, { ...two, qty: 3 }), /stock/);
+  assert.deepEqual(await inventory(), before, "failed cart rolled back");
+  const receipt = await buy(one);
+  assert.deepEqual((await inventory()).variant_stock, {
+    ...initial,
+    [black]: 0,
+  });
+  assert.equal((await inventory()).in_stock, true);
+  await assert.rejects(buy(one), /stock/);
+  await role("authenticated");
+  assert.deepEqual(
+    await query(
+      "update products set variant_stock=$1 where stock_version=$2 returning id",
+      [JSON.stringify(initial), before.stock_version],
+    ),
+    [],
+  );
+  await status(receipt, "cancelled");
+  await status(receipt, "cancelled");
+  assert.deepEqual((await inventory()).variant_stock, initial);
+  await status(receipt, "confirmed");
+  await role("anon");
+  const second = await buy(two);
+  assert.equal((await inventory()).in_stock, false);
+  await assert.rejects(buy(two), /unavailable/);
+  await role("authenticated");
+  await status(second, "cancelled");
+  assert.equal((await inventory()).in_stock, true);
+  await role("anon");
+  const replacement = await buy(two);
+  await role("authenticated");
+  await assert.rejects(status(second, "confirmed"), /stock/);
+  await setStock(null);
+  await setStock(initial);
+  await status(replacement, "cancelled");
+  assert.deepEqual((await inventory()).variant_stock, initial);
+  await role("anon");
+  await buy(two, one);
+  assert.equal((await inventory()).in_stock, false);
+  console.log(
+    "Variant stock, rollback, stale edits, cancellation and reopening passed",
+  );
   console.log("Database checks passed");
 } catch (e) {
   console.error(e.message, e.detail, e.where, e.position, e.internalQuery);

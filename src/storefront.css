@@ -1486,3 +1486,18 @@ body:has(.masthead) {
     display: none;
   }
 }
+
+#root .variants button[data-sold-out] {
+  opacity: 1;
+  color: #794960;
+  background: #f9f3f6;
+  border: 1px dashed #bb95a8;
+  text-decoration: none;
+  cursor: not-allowed;
+  flex-wrap: wrap;
+}
+#root .variants button[data-sold-out] small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}

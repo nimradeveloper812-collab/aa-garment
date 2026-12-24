@@ -500,6 +500,23 @@
 .owner .quickEditBox .tools {
   margin: 18px 0 0;
 }
+.owner .quickEditBox:has(.stockGroups) {
+  padding-bottom: 0;
+  scroll-padding-bottom: 78px;
+}
+.owner .quickEditBox:has(.stockGroups) .quickSave {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 14px;
+  border-top: 1px solid var(--hairline);
+  background: white;
+}
+.owner .quickEditBox:has(.stockGroups) .tools {
+  margin: 0;
+}
+.owner .quickEditBox .stockGroups input {
+  scroll-margin-bottom: 78px;
+}
 .owner .quickEditBox .primary {
   flex: 1;
 }
@@ -1229,4 +1246,80 @@
     padding: 6px;
     font-size: 13px;
   }
+}
+
+.owner .unitStock {
+  border-block: 1px solid var(--hairline);
+  margin: 10px 0 0;
+}
+.owner .unitStock .check {
+  margin: 12px 0;
+  cursor: pointer;
+}
+.owner .stockSummary,
+.owner .stockBulk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.owner .stockSummary {
+  background: var(--petal);
+  color: var(--wine);
+  border-radius: 9px;
+  padding: 12px;
+  font-size: 14px;
+}
+.owner .stockSummary strong {
+  font-size: 17px;
+}
+.owner .stockBulk input {
+  flex: 1 1 106px;
+  margin: 0;
+}
+.owner .stockBulk button {
+  flex: 1 0 auto;
+  min-height: 48px;
+  color: var(--wine);
+  background: #fff6fa;
+  font-size: 14px;
+}
+.owner .stockGroups {
+  max-height: min(430px, 55vh);
+  overflow-y: auto;
+  scrollbar-color: #bf91a8 #fcf4f7;
+  padding: 5px;
+  margin: 0 -5px 12px;
+}
+.owner .stockGroups fieldset + fieldset {
+  margin-top: 16px;
+}
+.owner .stockGroups legend {
+  color: var(--wine);
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.owner .unitGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.owner .unitGrid label {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.owner .unitGrid input {
+  padding: 9px;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.owner .unitGrid .emptyUnit input {
+  background: #fdf3f6;
+  border-color: #ddc5d1;
+  color: #8b3455;
 }

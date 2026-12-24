@@ -11,6 +11,12 @@ export const api =
     : null;
 export async function read(query) {
   const { error, data } = await query;
+  if (error?.code === "PGRST204" && error.message?.includes("variant_stock"))
+    throw Error(
+      "Stock tracking needs a database update. Contact the site manager to enable it.",
+    );
+  if (error?.code === "P0001" && error.message?.includes("stock"))
+    throw Error(error.message);
   if (error)
     throw Error(
       error.code === "23505"

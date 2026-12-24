@@ -317,8 +317,13 @@ export function Checkout() {
       tx: online ? get("tx") : null,
       file: online ? form.current.elements.proof.files[0] : null,
       proof,
+    }).catch((error) => {
+      if (/stock|unavailable|order details have changed/i.test(error.message))
+        store.refresh();
+      throw error;
     });
     store.save([]);
+    store.refresh();
     nav("/order-success", {
       replace: true,
       state: { number, method, summary, demo },

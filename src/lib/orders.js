@@ -1,4 +1,13 @@
-import { demo, db, price, catalog } from "./catalog";
+import {
+  demo,
+  db,
+  price,
+  catalog,
+  localPreview,
+  previewCatalogue,
+  previewKey,
+} from "./catalog";
+import { stockFor, stockTotal } from "./stock";
 
 export const methods = {
   cod: "Cash on delivery",
@@ -17,13 +26,7 @@ export function account(s, m) {
 export function quote(cart, { products, settings }) {
   const items = cart.map(({ product_id, size, qty }) => {
     const p = products.find((p) => p.id === product_id);
-    const ok = !!(
-      p?.in_stock &&
-      p.sizes?.includes(size) &&
-      Number.isInteger(qty) &&
-      qty > 0 &&
-      qty <= 99
-    );
+    const ok = !!(Number.isInteger(qty) && qty > 0 && qty <= stockFor(p, size));
     return {
       product_id,
       size,
@@ -87,12 +90,37 @@ async function hash(value) {
   );
   return Array.from(new Uint8Array(result)).join("-");
 }
-async function simulate(phone, tx) {
+// Work on a fresh, detached copy and write once, only if every line succeeds.
+function reservePreview(items) {
+  const data = previewCatalogue();
+  let changed = false;
+  for (const { product_id, size, qty } of items) {
+    const p = data.products.find((p) => p.id === product_id && p.is_active);
+    if (!Number.isInteger(qty) || qty < 1 || qty > stockFor(p, size))
+      throw Error("Stock changed. Please review your cart.");
+    if (p.variant_stock == null) continue;
+    p.variant_stock[size] -= qty;
+    p.in_stock = stockTotal(p.variant_stock) > 0;
+    p.stock_version = (p.stock_version ?? 0) + 1;
+    changed = true;
+  }
+  if (changed) {
+    try {
+      localStorage.setItem(previewKey, JSON.stringify(data));
+    } catch {
+      throw Error(
+        "Could not save stock. Allow browser storage for this preview.",
+      );
+    }
+  }
+}
+async function simulate(phone, tx, items) {
   const code = tx ? await hash(tx.toLowerCase()) : null;
   if (code && (demoTx.has(code) || sessionStorage.getItem("aa-tx-" + code)))
     throw Error("This transaction ID has already been used.");
   const id = "AA-" + (100000 + Math.floor(Math.random() * 900000));
   const digest = await hash(id + phone);
+  if (localPreview) reservePreview(items);
   demoOrders.set(id, digest);
   sessionStorage.setItem("aa-order-" + id, digest);
   if (code) {
@@ -119,7 +147,7 @@ export async function submitOrder({
       );
     await checkFile(file);
   }
-  if (demo || testMode) return simulate(customer.phone, tx);
+  if (demo || testMode) return simulate(customer.phone, tx, summary.items);
   if (summary.items.some((x) => String(x.product_id).startsWith("sample-")))
     throw Error("Sample items cannot be ordered.");
   const items = summary.items.map(({ product_id, size, qty }) => ({
