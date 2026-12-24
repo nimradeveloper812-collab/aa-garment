@@ -186,6 +186,17 @@ update site_settings set delivery_fee=200,free_delivery_above=1000,jazzcash_numb
       receipt,
     ]);
   await role("authenticated");
+  assert.equal(
+    (await query("select low_stock_threshold from products"))[0]
+      .low_stock_threshold,
+    3,
+  );
+  await assert.rejects(
+    query("update products set low_stock_threshold=-1"),
+    /check constraint/,
+  );
+  await query("update products set low_stock_threshold=0");
+  await query("update products set low_stock_threshold=5");
   for (const bad of [
     { [pink]: 2 },
     { ...initial, L: 1 },
@@ -202,6 +213,7 @@ update site_settings set delivery_fee=200,free_delivery_above=1000,jazzcash_numb
   assert.deepEqual(before.variant_stock, initial);
   await role("anon");
   await deny("update products set variant_stock=null");
+  await deny("update products set low_stock_threshold=0");
   await assert.rejects(buy(one, { ...two, qty: 3 }), /stock/);
   assert.deepEqual(await inventory(), before, "failed cart rolled back");
   const receipt = await buy(one);
@@ -241,6 +253,12 @@ update site_settings set delivery_fee=200,free_delivery_above=1000,jazzcash_numb
   await role("anon");
   await buy(two, one);
   assert.equal((await inventory()).in_stock, false);
+  assert.equal(
+    (await query("select low_stock_threshold from products"))[0]
+      .low_stock_threshold,
+    5,
+  );
+  console.log("Low stock defaults, limits, persistence and permissions passed");
   console.log(
     "Variant stock, rollback, stale edits, cancellation and reopening passed",
   );

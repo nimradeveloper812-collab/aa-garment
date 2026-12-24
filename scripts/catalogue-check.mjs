@@ -5,7 +5,10 @@ const browser = await chromium.launch({
   channel: process.env.TEST_BROWSER || "msedge",
 });
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 880 } });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 880 },
+  });
+  const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   async function go(route) {
@@ -300,6 +303,61 @@ try {
   assert.equal((await stored()).products[0].in_stock, true);
   console.log(
     "Per-option stock, cart limits, checkout, automatic sellout and restocking passed",
+  );
+  await el(".stockToast").waitFor();
+  await role("Dismiss stock notification").click();
+  await role("Stock alerts, 1 low").click();
+  assert.match(await el(".alertList").innerText(), /32A · Blush/);
+  await el(".alertList a").click();
+  await lab("Stock for 32A · Blush").waitFor();
+  assert.equal(
+    await page.evaluate(() => document.activeElement.dataset.stockOption),
+    "32A · Blush",
+  );
+  assert.equal(await lab("Low stock alert").inputValue(), "3");
+  await lab("Stock for 32A · Blush").fill("4");
+  await lab("Stock for 36A · Blush").fill("6");
+  await lab("Low stock alert").fill("2");
+  await role("Save product").click();
+  await role("Stock alerts, 0 low").waitFor();
+  await quickStock();
+  assert.equal(await lab("Low stock alert").inputValue(), "2");
+  await role("Cancel").click();
+  // Sell two units in a second tab. The owner should see an alert without a reload.
+  const shopper = await context.newPage();
+  shopper.setDefaultTimeout(6000);
+  await shopper.goto(
+    pathToFileURL(process.cwd() + "/Preview.html").href + "#/product/test-bra",
+  );
+  for (const name of ["32", "A", "Increase quantity for item", "Buy now"])
+    await shopper.getByRole("button", { name, exact: true }).click();
+  for (const [field, value] of Object.entries({
+    name: "Second buyer",
+    phone: "03000000000",
+    city: "Lahore",
+    address: "Test Street 2",
+  }))
+    await shopper.locator("[name=" + field + "]").fill(value);
+  await shopper.getByRole("button", { name: /Place test order/ }).click();
+  await shopper.waitForURL("**/order-success");
+  await el(".stockToast").waitFor();
+  assert.match(
+    await el(".stockToast").innerText(),
+    /Test bra · 32A · Blush · 2 left/,
+  );
+  await shopper.close();
+  await role("Dismiss stock notification").click();
+  await el(".stockViews button").filter({ hasText: "Low stock" }).click();
+  assert.equal(await el(".stockItem").count(), 1);
+  await el(".stockActions button").click();
+  await lab("Low stock alert").fill("0");
+  await role("Save changes").click();
+  await role("Stock alerts, 0 low").waitFor();
+  assert.equal(await el(".stockItem").count(), 0);
+  assert.equal((await stored()).products[0].low_stock_threshold, 0);
+  await width();
+  console.log(
+    "Per-product alerts, cross-tab order, exact option navigation, filter and opt-out passed",
   );
   assert.deepEqual(errors, []);
 } finally {

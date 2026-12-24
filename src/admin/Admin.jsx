@@ -15,8 +15,10 @@ import { api, Input, useAction, read } from "./common";
 import { Dashboard, Orders, Order } from "./Orders";
 import { Products, ProductForm, Categories } from "./Products";
 import { Settings, Inquiries } from "./Settings";
+import { StockProvider, StockBell } from "./StockAlerts";
 import "./admin.css";
 import "./catalogue.css";
+import "./stockAlerts.css";
 const sectionIcons = ["grid", "bag", "tag", "layers", "chat", "sliders"];
 const sections = [
   "Overview",
@@ -177,17 +179,22 @@ export default function Admin() {
           <button onClick={logout}>Sign out</button>
         </section>
       ) : (
-        <>
+        <StockProvider>
           <div className="adminBar noPrint">
             <Wordmark to={localPreview ? "/admin/products" : "/admin"} />
             <span className="ownerType">
               {localPreview ? "Practice" : "Admin"}
             </span>
             <div className="adminActions">
+              <StockBell />
               <Link to="/">
                 <Icon name="diagonal" /> View store
               </Link>
-              {!localPreview && <button onClick={logout}>Sign out</button>}
+              {!localPreview && (
+                <button className="signOut" onClick={logout}>
+                  Sign out
+                </button>
+              )}
             </div>
           </div>
           <div className="workspace">
@@ -259,7 +266,7 @@ export default function Admin() {
               </Routes>
             </main>
           </div>
-        </>
+        </StockProvider>
       )}
     </div>
   );

@@ -1,0 +1,217 @@
+/* Low stock is a warning, kept visually distinct from sold out. */
+.owner .unitStock .limitSetting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 12px;
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+.owner .limitSetting input {
+  margin: 0;
+}
+.owner .limitSetting small,
+.owner .desktopOpt small {
+  font-size: 13px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.owner .unitGrid .lowUnit input {
+  background: #fff4ea;
+  border-color: #c68053;
+  color: #813711;
+}
+.owner .unitGrid .lowUnit span {
+  margin-left: 5px;
+  font-weight: 600;
+  font-size: 12px;
+  color: #884012;
+}
+.owner .lowCount,
+.owner .stockState .lowCount {
+  color: #853913;
+  font-weight: 650;
+}
+.owner .adminActions .stockBell {
+  position: relative;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  flex-shrink: 0;
+}
+.owner .adminActions .stockBell svg {
+  display: block;
+  width: 22px;
+}
+.owner .stockBell b {
+  position: absolute;
+  background: #9c2757;
+  color: white;
+  top: -5px;
+  right: -5px;
+  font-size: 12px;
+  padding: 0 5px;
+  min-width: 20px;
+  line-height: 20px;
+  border-radius: 12px;
+}
+.owner .alertSummary {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  text-align: left;
+  background: #fff3f7;
+  border-color: #e7c1d1;
+  border-radius: 12px;
+  margin: 14px 0;
+}
+.owner .alertSummary span,
+.owner .alertList span,
+.owner .stockToast span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.owner .alertSummary small {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.4;
+}
+.owner .alertSummary b {
+  font-size: 14px;
+}
+.owner :is(.alertSummary, .alertList, .stockToast) svg {
+  flex: none;
+  width: 20px;
+}
+.owner .stockInbox {
+  margin: auto;
+  border: 1px solid var(--hairline);
+  border-radius: 18px;
+  width: min(94vw, 510px);
+  max-height: 90dvh;
+  color: var(--ink);
+  padding: clamp(16px, 3vw, 24px);
+}
+.owner .stockInbox::backdrop {
+  background: #31132672;
+}
+.owner .inboxHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.owner .inboxHeader h2 {
+  font-size: 30px;
+  margin: 0;
+}
+.owner .inboxHeader button,
+.owner .stockToast button:last-child {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  flex: none;
+  border-radius: 50%;
+}
+.owner .alertList {
+  margin-top: 15px;
+  max-height: 48dvh;
+  overflow-y: auto;
+  padding: 3px;
+}
+.owner .alertList a {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--hairline);
+  gap: 12px;
+  padding: 14px 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.owner .alertList a:hover {
+  background: #fff5f8;
+}
+.owner .alertList strong,
+.owner .stockToast strong {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  margin-bottom: 3px;
+}
+.owner .alertList b {
+  color: #813711;
+  background: #fff0e3;
+  padding: 5px 10px;
+  font-size: 13px;
+  border-radius: 20px;
+}
+.owner .desktopOpt {
+  margin-top: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--hairline);
+}
+.owner .desktopOpt label {
+  cursor: pointer;
+  margin-bottom: 0;
+}
+.owner .stockToast {
+  display: flex;
+  align-items: center;
+  position: fixed;
+  z-index: 50;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  right: max(3vw, 12px);
+  width: min(390px, 94vw);
+  border: 1px solid #e7c1d1;
+  box-shadow: 0 8px 25px #4d1d3524;
+  border-radius: 14px;
+  padding: 6px;
+  background: white;
+}
+.owner:has(.editorFooter) .stockToast {
+  bottom: 96px;
+}
+.owner .stockToast button {
+  border-color: transparent;
+}
+.owner .stockToast button:first-child {
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+  font-size: 14px;
+  text-align: left;
+  line-height: 1.4;
+  font-weight: 450;
+  padding: 9px;
+}
+@media (max-width: 540px) {
+  .owner .alertSummary {
+    gap: 9px;
+    padding: 12px;
+  }
+  .owner .alertSummary b {
+    display: none;
+  }
+}
+@media (max-width: 410px) {
+  .owner .adminActions a svg {
+    display: none;
+  }
+  .owner .adminActions {
+    gap: 7px;
+  }
+  .owner .adminActions button.signOut {
+    padding-inline: 6px;
+  }
+  .owner .brand {
+    font-size: 21px;
+  }
+}

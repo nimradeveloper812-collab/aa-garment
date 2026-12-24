@@ -1,5 +1,11 @@
 import StockFields from "./StockFields";
-import { stockChanges, stockTotal } from "../lib/stock";
+import {
+  defaultLowStock,
+  lowOptions,
+  stockChanges,
+  stockTotal,
+} from "../lib/stock";
+import { useInventory, StockSummary } from "./StockAlerts";
 import { useEffect, useState, useRef } from "react";
 import {
   Link,
@@ -11,14 +17,7 @@ import { Icon } from "../Store";
 import { localPreview, money, price } from "../lib/catalog";
 import { dimensions, palette } from "../lib/variants";
 import { Input, useAction, useData } from "./common";
-import {
-  categories,
-  image,
-  prices,
-  products,
-  saveRecord,
-  slug,
-} from "./inventory";
+import { categories, image, prices, saveRecord, slug } from "./inventory";
 import { PriceFields, ListingOptions } from "./ProductFields";
 export { ProductForm } from "./Editor";
 
@@ -26,6 +25,9 @@ function QuickEdit({ product: p, close, done }) {
   const dialog = useRef(null);
   const { busy, run, message, clearMessage } = useAction();
   const [counts, setCounts] = useState(p.variant_stock ?? null);
+  const [threshold, setThreshold] = useState(
+    p.low_stock_threshold ?? defaultLowStock,
+  );
   const [draft, change] = useState({ ...p, sale_price: p.sale_price ?? "" });
   const patch = (values) => change((prev) => ({ ...prev, ...values }));
   useEffect(() => {
@@ -44,7 +46,7 @@ function QuickEdit({ product: p, close, done }) {
           ...prices(draft.price, draft.sale_price),
           is_active,
           in_stock,
-          ...stockChanges(p, counts, p.sizes),
+          ...stockChanges(p, counts, p.sizes, threshold),
         },
         p.stock_version,
       );
@@ -77,6 +79,8 @@ function QuickEdit({ product: p, close, done }) {
           <StockFields
             values={p.sizes}
             counts={counts}
+            threshold={threshold}
+            onThreshold={setThreshold}
             change={setCounts}
             saved={p.variant_stock != null}
           />
@@ -106,6 +110,7 @@ const views = {
   All: () => true,
   Visible: (p) => p.is_active,
   Hidden: (p) => !p.is_active,
+  "Low stock": (p) => lowOptions(p).length > 0,
   "Sold out": (p) => !p.in_stock,
   "On sale": (p) => p.sale_price != null && p.sale_price < p.price,
 };
@@ -143,15 +148,16 @@ function Details({ p }) {
   );
 }
 export function Products() {
-  const { data, waiting, reload } = useData(() =>
-    Promise.all([products(), categories()]),
-  );
+  const { data: inventory, waiting, reload } = useInventory();
+  const { data: categoriesList, waiting: loadingCategories } =
+    useData(categories);
   const [params, update] = useSearchParams();
   const loc = useLocation(),
     nav = useNavigate();
   const [notice, report] = useState(loc.state?.saved || "");
   const [editing, setEditing] = useState(null);
-  const [all = [], cats = []] = data || [];
+  const all = inventory || [],
+    cats = categoriesList || [];
   const term = params.get("find") || "",
     cat = params.get("category") || "",
     scope = Object.hasOwn(views, params.get("status"))
@@ -213,7 +219,8 @@ export function Products() {
           </button>
         </p>
       )}
-      {data &&
+      <StockSummary />
+      {inventory &&
         all.length > 0 &&
         !localPreview &&
         !all.some((p) => p.is_active) && (
@@ -233,8 +240,12 @@ export function Products() {
           }}
         />
       )}
-      {!data ? (
-        waiting
+      {!inventory || !categoriesList ? (
+        !inventory ? (
+          waiting
+        ) : (
+          loadingCategories
+        )
       ) : !all.length ? (
         <div className="panel emptyInventory">
           <Icon name="tag" />
@@ -299,6 +310,7 @@ export function Products() {
               </div>
               {items.slice((page - 1) * limit, page * limit).map((p) => {
                 const path = p.id + loc.search;
+                const low = lowOptions(p).length;
                 return (
                   <article key={p.id} className="stockGrid stockItem">
                     <Link className="itemIdentity" to={path}>
@@ -332,6 +344,7 @@ export function Products() {
                             ? stockTotal(p.variant_stock) + " in stock"
                             : "In stock"}
                       </small>
+                      {low > 0 && <small className="lowCount">{low} low</small>}
                     </div>
                     <div className="stockActions">
                       <button
@@ -372,7 +385,11 @@ export function Products() {
             </>
           ) : (
             <div className="emptyInventory">
-              <p>No products match these filters.</p>
+              <p>
+                {scope === "Low stock" && !term && !cat
+                  ? "No low stock alerts right now."
+                  : "No products match these filters."}
+              </p>
               <button onClick={() => update({}, { replace: true })}>
                 Clear filters
               </button>

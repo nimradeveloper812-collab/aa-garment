@@ -1,5 +1,6 @@
 import StockFields from "./StockFields";
-import { stockChanges } from "../lib/stock";
+import { defaultLowStock, stockChanges } from "../lib/stock";
+import { useInventory } from "./StockAlerts";
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import { Icon } from "../Store";
@@ -33,7 +34,7 @@ function useExitWarning(changed) {
         e.altKey
       )
         return;
-      const link = e.target.closest("a[href], .adminActions button");
+      const link = e.target.closest("a[href], .adminActions .signOut");
       if (!link || link.target === "_blank") return;
       if (!confirm("Leave without saving your changes?")) {
         e.preventDefault();
@@ -236,6 +237,10 @@ function Edit({ p, cats: initial }) {
     in_stock: p.in_stock ?? true,
   });
   const [counts, setCounts] = useState(p.variant_stock ?? null);
+  const [threshold, setThreshold] = useState(
+    p.low_stock_threshold ?? defaultLowStock,
+  );
+  const { reload } = useInventory();
   const [manual, setManual] = useState(!!p.id);
   const [options, changeOptions] = useState(() => readOptions(p.sizes));
   const [photos, setPhotos] = useState(() => productPhotos(p));
@@ -246,6 +251,17 @@ function Edit({ p, cats: initial }) {
   const nav = useNavigate(),
     loc = useLocation();
   const back = "/admin/products" + loc.search;
+  useEffect(() => {
+    const target = loc.state?.stockOption;
+    if (!target) return;
+    const input = Array.from(
+      form.current.querySelectorAll("[data-stock-option]"),
+    ).find((el) => el.dataset.stockOption === target);
+    if (input) {
+      input.scrollIntoView({ block: "center" });
+      input.focus({ preventScroll: true });
+    } else jump(3);
+  }, [loc.key]);
   const values = availableOptions(options);
   const listing =
     counts === null
@@ -308,7 +324,7 @@ function Edit({ p, cats: initial }) {
         );
       }
       try {
-        const stock = stockChanges(p, counts, values);
+        const stock = stockChanges(p, counts, values, threshold);
         const images = await savePhotos(photos, activeColours, working);
         working("Saving product…");
         const row = {
@@ -321,6 +337,7 @@ function Edit({ p, cats: initial }) {
           images,
         };
         await saveRecord("products", p.id, row, p.stock_version);
+        reload();
         const saved =
           row.name +
           (row.is_active
@@ -346,6 +363,7 @@ function Edit({ p, cats: initial }) {
       return;
     run(async () => {
       await saveRecord("products", p.id, null);
+      reload();
       nav(back, { replace: true, state: { saved: p.name + " deleted." } });
     });
   }
@@ -445,8 +463,16 @@ function Edit({ p, cats: initial }) {
             </Section>
             <Section index={3}>
               <StockFields
+                key={loc.key}
+                initialOption={loc.state?.stockOption}
                 values={values}
                 counts={counts}
+                threshold={threshold}
+                onThreshold={(next) => {
+                  setThreshold(next);
+                  clearMessage();
+                  changed(true);
+                }}
                 saved={p.variant_stock != null}
                 change={(next) => {
                   setCounts(next);

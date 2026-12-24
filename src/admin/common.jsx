@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { demo } from "../lib/catalog";
 const url = import.meta.env.VITE_SUPABASE_URL,
@@ -11,6 +11,13 @@ export const api =
     : null;
 export async function read(query) {
   const { error, data } = await query;
+  if (
+    error?.code === "PGRST204" &&
+    error.message?.includes("low_stock_threshold")
+  )
+    throw Error(
+      "Changing the alert limit needs a database update. Keep the limit at 3 for now.",
+    );
   if (error?.code === "PGRST204" && error.message?.includes("variant_stock"))
     throw Error(
       "Stock tracking needs a database update. Contact the site manager to enable it.",
@@ -49,7 +56,7 @@ export async function rows(table, sort = "created_at", ascending = false) {
 export function useData(load, key = "") {
   const [state, set] = useState({}),
     [rev, change] = useState(0);
-  const reload = () => change((n) => n + 1);
+  const reload = useCallback(() => change((n) => n + 1), []);
   useEffect(() => {
     let current = true;
     load()

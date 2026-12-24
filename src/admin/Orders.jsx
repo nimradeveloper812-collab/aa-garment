@@ -1,3 +1,4 @@
+import { StockSummary, useInventory } from "./StockAlerts";
 import { Icon } from "../Store";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -97,6 +98,7 @@ async function overview() {
 }
 export function Dashboard() {
   const { data, waiting, reload } = useData(overview);
+  const { reload: refreshStock } = useInventory();
   const [live, set] = useState(false);
   useEffect(() => {
     const channel = api
@@ -124,12 +126,20 @@ export function Dashboard() {
           <Icon name="plus" />
           Add product
         </Link>
-        <button onClick={reload}>Refresh</button>
+        <button
+          onClick={() => {
+            reload();
+            refreshStock();
+          }}
+        >
+          Refresh
+        </button>
       </div>
       <small>
         {live ? "● Live order updates" : "Refreshing every minute"} · Pakistan
         time
       </small>
+      <StockSummary />
       {!data ? (
         waiting
       ) : (
@@ -422,6 +432,7 @@ function Parcel({ order: o }) {
   );
 }
 function Editor({ order: o, reload, saved }) {
+  const { reload: refreshStock } = useInventory();
   const { run, busy, message } = useAction();
   const [note, N] = useState(o.admin_note || ""),
     [status, S] = useState(o.order_status),
@@ -456,6 +467,11 @@ function Editor({ order: o, reload, saved }) {
           .single(),
       );
       reload();
+      if (
+        !payment &&
+        (status === "cancelled" || o.order_status === "cancelled")
+      )
+        refreshStock();
       saved(payment ? "Payment " + payment + "." : "Order saved.");
     });
   }

@@ -23,6 +23,15 @@ For practice, run `npm run offline` and open `Admin Preview.html` beside `Previe
 
 For an existing Supabase project with migrations 001 through 004 already applied, run only [005_variant_stock.sql](supabase/migrations/005_variant_stock.sql) once before enabling tracking in the connected admin. Existing products keep their manual availability until you enter counts. The public catalogue includes quantities for visible products. Only the owner can set them. Checkout locks and updates products within the order transaction.
 
+## Low stock alerts
+
+1. Open **Products → Quick edit** or **Stock & visibility** in the full editor. Turn on **Track stock by size and colour**.
+2. Set **Low stock alert** for this product and save. The default is 3. With that setting, any individual size, cup and colour with 1–3 pieces left triggers an alert, even if other colours have plenty. Enter 0 to disable alerts for that product. Sold-out options remain separate.
+3. The admin bell counts options and puts the lowest quantity first. Choose an alert to edit that exact quantity. **Products → Low stock** filters the product list. Restocking above the limit clears an alert and allows a new notification if the option runs low again.
+4. The signed-in admin listens for order changes and checks the catalogue every minute and when the window regains focus. Current alerts appear on the overview and Products page on the next visit. On supported browsers, open the bell and enable **Browser notifications** to see new alerts while the connected admin tab is open in the background. Closing the tab stops delivery. The offline practice version uses in-panel notifications only.
+
+To save custom limits on a connected shop with migration 005 already installed, run [006_low_stock_alerts.sql](supabase/migrations/006_low_stock_alerts.sql) once. The default of 3 also works with 005 alone. Apply 005 first if the shop is still on 004.
+
 ## Development
 
 Product images are stored in the existing `products.images` array. A colour-specific entry adds an encoded `#aa-colour=` fragment to its storage path. The shared helpers in `src/lib/productPhotos.js` remove the fragment before requesting the file. Untagged paths remain general photos. Photo assignments use the original database schema.

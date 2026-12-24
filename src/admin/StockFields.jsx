@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { variant } from "../lib/variants";
-import { stockTotal } from "../lib/stock";
+import { stockTotal, isLow } from "../lib/stock";
 
 const numberProps = {
   type: "number",
@@ -10,9 +10,19 @@ const numberProps = {
   inputMode: "numeric",
 };
 
-export default function StockFields({ values, counts, change, saved }) {
+export default function StockFields({
+  initialOption,
+  values,
+  counts,
+  change,
+  saved,
+  threshold,
+  onThreshold,
+}) {
   const [bulk, setBulk] = useState("");
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useState(() =>
+    initialOption ? variant(initialOption).colour : "",
+  );
   const tracked = counts != null;
   const groups = new Map();
   for (const value of values) {
@@ -32,6 +42,9 @@ export default function StockFields({ values, counts, change, saved }) {
     Number(bulk) >= 0 &&
     Number(bulk) <= numberProps.max;
   const empty = quantities.filter((n) => Number(n) === 0).length;
+  const low = quantities.filter((n) =>
+    isLow(Number(n), Number(threshold)),
+  ).length;
   function apply() {
     const qty = Number(bulk);
     if (
@@ -93,9 +106,27 @@ export default function StockFields({ values, counts, change, saved }) {
                 {total} {total === 1 ? "unit" : "units"}
               </strong>
               <span>
+                {low > 0 && <b className="lowCount">{low} low · </b>}
                 {empty} of {values.length} sold out
               </span>
             </div>
+            <label className="limitSetting">
+              <span>
+                Low stock alert
+                <small>
+                  Notify me when any option has this many units or fewer. Enter
+                  0 to switch off.
+                </small>
+              </span>
+              <input
+                {...numberProps}
+                required
+                aria-label="Low stock alert"
+                value={threshold}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => onThreshold(e.target.value)}
+              />
+            </label>
             {groups.size > 1 && (
               <label>
                 Show colours
@@ -151,12 +182,20 @@ export default function StockFields({ values, counts, change, saved }) {
                           <label
                             key={value}
                             className={
-                              Number(units(value)) === 0 ? "emptyUnit" : ""
+                              Number(units(value)) === 0
+                                ? "emptyUnit"
+                                : isLow(Number(units(value)), Number(threshold))
+                                  ? "lowUnit"
+                                  : ""
                             }
                           >
                             {fit}
+                            {isLow(Number(units(value)), Number(threshold)) && (
+                              <span>Low</span>
+                            )}
                             <input
                               {...numberProps}
+                              data-stock-option={value}
                               aria-label={"Stock for " + value}
                               required
                               value={units(value)}

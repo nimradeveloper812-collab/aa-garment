@@ -271,10 +271,12 @@ try {
   await p.goto(root + "/products");
   await click("Quick edit");
   await p.getByLabel(/Track stock by size/).check();
+  await field("Low stock alert").fill("2");
   await field("Stock for M · Black").fill("2");
   await field("Stock for L · Pink").fill("1");
   await click("Save changes");
   await show("3 in stock");
+  assert.equal(content.products[0].low_stock_threshold, 2);
   assert.deepEqual(content.products[0].variant_stock, {
     "M · Black": 2,
     "L · Black": 0,
@@ -290,6 +292,61 @@ try {
     .waitFor();
   assert.equal(content.products[0].variant_stock["L · Pink"], 1);
   await p.keyboard.press("Escape");
+  await p.goto(root);
+  await p.locator(".alertSummary").waitFor();
+  assert.match(
+    await p.locator(".alertSummary").innerText(),
+    /L · Pink · 1 left/,
+  );
+  await p.locator(".stockBell").click();
+  assert.equal(await p.locator(".alertList a").count(), 2);
+  // Use a local stand-in so this test never asks for permission or sends a system alert.
+  await p.evaluate(() => {
+    window.alertBodies = [];
+    window.Notification = class {
+      static permission = "default";
+      static async requestPermission() {
+        return (this.permission = "granted");
+      }
+      constructor(title, options) {
+        window.alertBodies.push(options.body);
+      }
+      close() {}
+    };
+  });
+  await p.getByLabel(/Browser notifications/).check();
+  await p.getByRole("button", { name: "Close stock alerts" }).click();
+  await p.evaluate(() =>
+    Object.defineProperty(document, "hidden", {
+      value: true,
+      configurable: true,
+    }),
+  );
+  async function adjust(units, count) {
+    content.products[0].variant_stock["M · Black"] = units;
+    content.products[0].stock_version++;
+    await p.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await p
+      .getByRole("button", { name: "Stock alerts, " + count + " low" })
+      .waitFor();
+  }
+  await adjust(5, 1);
+  await adjust(2, 2);
+  await p.locator(".stockToast").waitFor();
+  await p.getByRole("button", { name: "Dismiss stock notification" }).click();
+  await adjust(1, 2);
+  await p
+    .locator(".alertList a")
+    .filter({ hasText: "M · Black" })
+    .getByText("1 left")
+    .waitFor({ state: "attached" });
+  assert.deepEqual(await p.evaluate(() => window.alertBodies), [
+    "Updated name · M · Black · 2 left",
+  ]);
+  await adjust(5, 1);
+  await adjust(2, 2);
+  await p.waitForFunction(() => window.alertBodies.length === 2);
+  console.log("Dashboard, browser opt-in, deduplication and re-arming passed");
   await p.goto(server.resolvedUrls.local[0] + "product/rose-test");
   await click("L");
   assert(
