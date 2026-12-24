@@ -1,12 +1,25 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { demo } from "../lib/catalog";
+import { post } from "../lib/requests";
+import { methods, paymentLabels } from "../lib/orders";
+let token = null;
+export async function ownerSession(action, credentials) {
+  const response = await post(action, credentials);
+  setOwnerToken(response.access_token || null);
+}
+export function setOwnerToken(value) {
+  if (token === value) return;
+  token = value;
+  if (value) api.realtime.setAuth(value);
+  else api.removeAllChannels();
+}
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const api =
   !demo && url && key
     ? createClient(url, key, {
-        auth: { storageKey: "aa-owner", detectSessionInUrl: false },
+        accessToken: async () => token,
       })
     : null;
 export async function read(query) {
@@ -22,8 +35,7 @@ export async function read(query) {
     throw Error(
       "Stock tracking needs a database update. Contact the site manager to enable it.",
     );
-  if (error?.code === "P0001" && error.message?.includes("stock"))
-    throw Error(error.message);
+  if (error?.code === "P0001") throw Error(error.message);
   if (error)
     throw Error(
       error.code === "23505"
@@ -113,9 +125,9 @@ export function Input({ title, name, type = "text", ...props }) {
   );
 }
 export function nameOf(value) {
-  return value === "cod"
-    ? "Cash on delivery"
-    : value.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
+  if (Object.hasOwn(methods, value)) return methods[value];
+  if (Object.hasOwn(paymentLabels, value)) return paymentLabels[value];
+  return value.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 }
 export const stamp = (t) =>
   new Date(t).toLocaleString("en-PK", {

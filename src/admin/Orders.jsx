@@ -13,8 +13,9 @@ import {
   useData,
   useAction,
 } from "./common";
+import { PaymentMetrics, PaymentReview, useOrderUpdates } from "./Payments";
 import { money } from "../lib/catalog";
-import { methods } from "../lib/orders";
+import { methods, paymentLabels } from "../lib/orders";
 const statuses = [
   "new",
   "confirmed",
@@ -23,7 +24,7 @@ const statuses = [
   "cancelled",
   "returned",
 ];
-const payments = ["cod", "awaiting_verification", "verified", "rejected"];
+const payments = Object.keys(paymentLabels);
 const unique = [
   "id",
   "order_number",
@@ -37,7 +38,7 @@ const unique = [
 ].join(",");
 const metrics = [
   ["New orders", "order_status", "new"],
-  ["Review payments", "payment_status", "awaiting_verification"],
+  ["Review payments", "payment_status", "under_verification"],
   ["To ship", "order_status", "confirmed"],
   ["Shipped", "order_status", "shipped"],
   ["Delivered", "order_status", "delivered"],
@@ -57,9 +58,7 @@ function OrderRows({ list }) {
         <div className="orderAmount">
           <strong>{money(o.total)}</strong>
           <small>{methods[o.payment_method]}</small>
-          {o.payment_method !== "cod" && (
-            <small>{nameOf(o.payment_status)}</small>
-          )}
+          <small>{paymentLabels[o.payment_status]}</small>
         </div>
         <span className={"statePill " + o.order_status}>
           {nameOf(o.order_status)}
@@ -139,6 +138,7 @@ export function Dashboard() {
         {live ? "● Live order updates" : "Refreshing every minute"} · Pakistan
         time
       </small>
+      <PaymentMetrics />
       <StockSummary />
       {!data ? (
         waiting
@@ -270,6 +270,7 @@ export function Orders() {
     },
     JSON.stringify([params.toString(), applied]),
   );
+  useOrderUpdates(reload);
   return (
     <>
       <div className="tools">
@@ -279,12 +280,10 @@ export function Orders() {
       <div className="panel filterOrders">
         <div className="tools">
           <button
-            aria-pressed={
-              params.get("payment_status") === "awaiting_verification"
-            }
+            aria-pressed={params.get("payment_status") === "under_verification"}
             onClick={() => {
               S("");
-              set({ payment_status: "awaiting_verification" });
+              set({ payment_status: "under_verification" });
             }}
           >
             Review payments
@@ -362,31 +361,6 @@ export function Orders() {
     </>
   );
 }
-function Proof({ path }) {
-  const { data, waiting, reload } = useData(
-    () =>
-      read(api.storage.from("payment-screenshots").createSignedUrl(path, 180)),
-    path,
-  );
-  return (
-    <>
-      {!data ? (
-        waiting
-      ) : (
-        <a href={data.signedUrl} target="_blank" rel="noreferrer">
-          <img
-            className="proof"
-            src={data.signedUrl}
-            alt="Payment screenshot"
-          />
-        </a>
-      )}
-      <button type="button" onClick={reload}>
-        Refresh screenshot
-      </button>
-    </>
-  );
-}
 function Parcel({ order: o }) {
   const { run, message } = useAction();
   const text = [
@@ -395,13 +369,14 @@ function Parcel({ order: o }) {
     o.phone,
     o.address,
     o.city,
-    "Cash to collect: " + money(o.payment_method === "cod" ? o.total : 0),
+    "Cash to collect: " +
+      money(o.payment_status === "cod_pending" ? o.total : 0),
     o.tracking_number,
   ]
     .filter(Boolean)
     .join("\n");
   if (
-    !["cod", "verified"].includes(o.payment_status) ||
+    !["cod_pending", "paid"].includes(o.payment_status) ||
     o.order_status === "cancelled"
   )
     return <p role="alert">Check payment and order status before printing.</p>;
@@ -435,28 +410,12 @@ function Editor({ order: o, reload, saved }) {
   const { reload: refreshStock } = useInventory();
   const { run, busy, message } = useAction();
   const [note, N] = useState(o.admin_note || ""),
-    [status, S] = useState(o.order_status),
-    [reject, R] = useState(false),
-    [reason, W] = useState("");
-  const online = o.payment_method !== "cod";
-  const paid = ["cod", "verified"].includes(o.payment_status);
-  function update(payment) {
+    [status, S] = useState(o.order_status);
+
+  const paid = ["cod_pending", "paid"].includes(o.payment_status);
+  function update() {
     run(async () => {
-      const patch = { admin_note: note.trim() || null };
-      if (payment) {
-        if (payment === "rejected") {
-          if (!reason.trim()) throw Error("Enter a rejection reason.");
-          patch.admin_note = [note.trim(), "Payment rejected: " + reason.trim()]
-            .filter(Boolean)
-            .join("\n");
-        } else if (
-          !window.confirm(
-            "Have you confirmed the full amount in your own payment account?",
-          )
-        )
-          return;
-        patch.payment_status = payment;
-      } else patch.order_status = status;
+      const patch = { admin_note: note.trim() || null, order_status: status };
       await read(
         api
           .from("orders")
@@ -467,12 +426,9 @@ function Editor({ order: o, reload, saved }) {
           .single(),
       );
       reload();
-      if (
-        !payment &&
-        (status === "cancelled" || o.order_status === "cancelled")
-      )
+      if (status === "cancelled" || o.order_status === "cancelled")
         refreshStock();
-      saved(payment ? "Payment " + payment + "." : "Order saved.");
+      saved("Order saved.");
     });
   }
   return (
@@ -543,55 +499,16 @@ function Editor({ order: o, reload, saved }) {
           </section>
         </div>
         <fieldset disabled={busy}>
-          <section className="panel">
-            <h2>{methods[o.payment_method]}</h2>
-            <strong>{nameOf(o.payment_status)}</strong>
-            {online && (
-              <>
-                <p>Transaction ID: {o.transaction_id}</p>
-                <Proof path={o.screenshot_path} />
-                {o.payment_status !== "verified" &&
-                  o.order_status !== "cancelled" && (
-                    <>
-                      <p>
-                        Check your account for {money(o.total)} before approval.
-                      </p>
-                      <div className="tools">
-                        <button
-                          className="primary"
-                          onClick={() => update("verified")}
-                        >
-                          Approve
-                        </button>
-                        {o.payment_status !== "rejected" && (
-                          <button onClick={() => R(!reject)}>Reject</button>
-                        )}
-                      </div>
-                      {reject && (
-                        <>
-                          <Input
-                            title="Rejection reason"
-                            value={reason}
-                            onChange={(e) => W(e.target.value)}
-                          />
-                          <button
-                            disabled={!reason.trim()}
-                            onClick={() => update("rejected")}
-                          >
-                            Confirm rejection
-                          </button>
-                        </>
-                      )}
-                    </>
-                  )}
-              </>
-            )}
-          </section>
+          <PaymentReview order={o} reload={reload} saved={saved} />
           <section className="panel">
             <Select
               title="Order status"
               options={statuses.filter(
-                (s) => paid || !["shipped", "delivered"].includes(s),
+                (s) =>
+                  (s !== "returned" || s === o.order_status) &&
+                  (s === o.order_status ||
+                    paid ||
+                    !["shipped", "delivered"].includes(s)),
               )}
               value={status}
               onChange={(e) => S(e.target.value)}

@@ -20,6 +20,7 @@ createRoot(document.getElementById("root")).render(
       <Router>
         <Routes>
           <Route
+            caseSensitive
             path="/admin/*"
             element={
               <React.Suspense fallback={<p>Loading admin…</p>}>

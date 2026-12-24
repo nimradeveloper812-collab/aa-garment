@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "aa-garments",
+  "main": "worker.js",
+  "keep_vars": true,
+  "compatibility_date": "2026-04-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/admin", "/admin/*", "/api", "/api/*"],
+  },
+  "ratelimits": [
+    {
+      "name": "LOGIN_LIMIT",
+      "namespace_id": "71001",
+      "simple": { "limit": 6, "period": 60 },
+    },
+    {
+      "name": "ORDER_LIMIT",
+      "namespace_id": "71002",
+      "simple": { "limit": 12, "period": 60 },
+    },
+    {
+      "name": "LOOKUP_LIMIT",
+      "namespace_id": "71003",
+      "simple": { "limit": 20, "period": 60 },
+    },
+    {
+      "name": "QUOTE_LIMIT",
+      "namespace_id": "71004",
+      "simple": { "limit": 60, "period": 60 },
+    },
+  ],
+}

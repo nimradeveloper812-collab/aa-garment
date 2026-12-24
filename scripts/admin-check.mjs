@@ -1,6 +1,8 @@
 import { chromium } from "playwright-core";
 import { createServer, preview } from "vite";
 import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+mkdirSync("artwork", { recursive: true });
 const browser = await chromium.launch({
   channel: process.env.TEST_BROWSER || "msedge",
 });
@@ -37,7 +39,7 @@ const order = {
   phone: "03000000000",
   order_number: "AA-000123",
   payment_method: "bank",
-  payment_status: "awaiting_verification",
+  payment_status: "under_verification",
   order_status: "new",
   screenshot_path: "sample.png",
   transaction_id: "TEST",
@@ -52,6 +54,7 @@ const order = {
 };
 const content = {
   orders: [order],
+  admin_history: [],
   categories: [{ id: "cat", slug: "pjs", name: "PJs", sort_order: 1 }],
   products: [],
   inquiries: [
@@ -78,6 +81,23 @@ const login = async () => {
 try {
   live = await preview({ preview: { host: "127.0.0.1" } });
   await p.route("https://**", (route) => route.abort());
+  let signedIn = false;
+  await p.route("**/api/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const error = (status, message) =>
+      route.fulfill({ status, json: { error: message } });
+    if (path === "/api/logout") {
+      signedIn = false;
+      return route.fulfill({ json: { ok: true } });
+    }
+    if (path === "/api/login") {
+      if (!authorized)
+        return error(403, "This account does not have admin access.");
+      signedIn = true;
+    }
+    if (!signedIn) return error(401, "Please sign in.");
+    return route.fulfill({ json: { access_token: "test-owner-access" } });
+  });
   await p.goto(live.resolvedUrls.local[0] + "admin/settings");
   await show("Store sign in");
   await check();
@@ -104,30 +124,22 @@ try {
       method = req.method();
     const table = path.split("/").at(-1);
     const send = (json) => route.fulfill({ json });
-    if (path === "/auth/v1/token")
-      return send({
-        user,
-        token_type: "bearer",
-        expires_in: 3600,
-        access_token:
-          "e30." +
-          Buffer.from(
-            JSON.stringify({
-              sub: user.id,
-              role: "authenticated",
-              exp: Math.floor(Date.now() / 1000) + 3600,
-            }),
-          ).toString("base64url") +
-          ".e30",
-        refresh_token: crypto.randomUUID(),
-      });
-    if (path === "/auth/v1/user") return send(user);
-    if (path === "/auth/v1/logout") return route.fulfill({ status: 204 });
-    if (table === "is_admin") return send(authorized);
-    if (path.includes("/object/sign/") && method === "POST")
-      return send({
-        signedURL: "/object/sign/payment-screenshots/sample.png?token=test",
-      });
+    if (table === "payment_summary")
+      return send({ today: 1, pending: 1, cod: 0, paid: 0 });
+    if (table === "review_payment") {
+      const payload = req.postDataJSON();
+      if (req.headers().authorization !== "Bearer test-owner-access")
+        errors.push("Missing admin token");
+      order.payment_status = {
+        reject: "rejected",
+        approve: "paid",
+        collect: "paid",
+        refund: "refunded",
+      }[payload.decision];
+      order.rejection_reason = payload.reason;
+      order.updated_at = new Date().toISOString();
+      return send(null);
+    }
     if (path.includes("/storage/") && method === "GET")
       return route.fulfill({ path: "public/1.jpg" });
     if (path.includes("/storage/")) {
@@ -176,13 +188,26 @@ try {
   await p.goto(root);
   await login();
   await show("This account does not have admin access.");
-  await click("Sign out");
   authorized = true;
   await login();
   await show("Latest new orders");
   assert.equal(await p.locator(".wa").count(), 0);
   await check();
   await p.screenshot({ path: "artwork/admin-overview.jpg", fullPage: true });
+  await menu("Payments");
+  await check();
+  await show("AA-000123");
+  await p.screenshot({
+    path: "artwork/payment-list-mobile.jpg",
+    fullPage: true,
+  });
+  await field("Search payments").fill("TEST");
+  const download = p.waitForEvent("download");
+  await click("Export CSV");
+  assert.equal(
+    (await download).suggestedFilename(),
+    "AA-Garments-payments.csv",
+  );
   await menu("Orders");
   await click("Review payments");
   await click("AA-000123");
@@ -195,14 +220,26 @@ try {
   await field("Rejection reason").fill("Check number");
   await click("Confirm rejection");
   await show("Rejected");
-  assert.match(order.admin_note, /Check number/);
+  assert.equal(order.rejection_reason, "Check number");
+  order.payment_status = "under_verification";
+  order.transaction_id = "FIXED";
+  await p.reload();
   await click("Approve");
-  await show("Verified");
+  await show("Paid");
   await p.locator(".work select").selectOption("confirmed");
   await click("Save order");
   await click("Print / Share");
   await p.getByText(/Cash to collect: Rs. 0/).waitFor();
   assert.equal(order.order_status, "confirmed");
+  order.payment_method = "cod";
+  order.transaction_id = null;
+  order.screenshot_path = null;
+  order.payment_status = "cod_pending";
+  await p.goto(root + "/orders/o1");
+  await click("Confirm cash received");
+  await show("Paid");
+  await click("Record refund");
+  await show("Refunded");
   await menu("Products");
   await click("Add product");
   await field("Product name").fill("Rose Test");

@@ -5,7 +5,12 @@
     "dev": "vite",
     "build": "vite build && node scripts/sitemap.mjs",
     "preview": "vite preview",
-    "offline": "node scripts/preview.mjs"
+    "offline": "node scripts/preview.mjs",
+    "cloudflare:dev": "npm run build && wrangler dev --env-file .env.local",
+    "cloudflare:check": "wrangler deploy --dry-run",
+    "cloudflare:deploy": "npm run build && wrangler deploy",
+    "test": "node scripts/database-check.mjs && node scripts/worker-check.mjs",
+    "test:browser": "node scripts/customer-check.mjs && node scripts/admin-check.mjs && node scripts/catalogue-check.mjs"
   },
   "type": "module",
   "private": true,
@@ -19,11 +24,14 @@
     "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^5.2.0",
+    "playwright-core": "^1.66.1",
     "rollup": "npm:@rollup/wasm-node@4.59.0",
     "tailwindcss": "^4.3.5",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "wrangler": "^4.177.0"
   },
   "overrides": {
     "rollup": "npm:@rollup/wasm-node@4.59.0"

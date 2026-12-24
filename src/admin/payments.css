@@ -1,0 +1,206 @@
+.owner .paymentMetrics,
+.owner .payFilters,
+.owner .methodSettings > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.owner .paymentMetrics a {
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  background: white;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 550;
+}
+.owner .paymentMetrics a:hover {
+  border-color: var(--wine);
+}
+.owner .paymentMetrics a:nth-child(2) {
+  background: var(--wine);
+  color: white;
+}
+.owner .paymentMetrics strong {
+  font-size: clamp(20px, 1.65vw, 28px);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.owner .paymentMetrics a:nth-child(2) strong {
+  color: white;
+}
+.owner .methodSettings .check {
+  margin: 0;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  cursor: pointer;
+}
+.owner .methodSettings .check:has(:checked) {
+  background: var(--petal);
+}
+.owner .payFilters {
+  grid-template-columns: 1.7fr 1fr 1.1fr 1fr;
+  margin: 0 0 12px;
+}
+.owner .payFilters label {
+  margin: 0;
+}
+.owner .work .payTable {
+  padding: 18px;
+}
+.owner .payScroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.owner .payTable table {
+  width: 100%;
+  font-size: 14px;
+  text-align: left;
+}
+.owner .payTable th,
+.owner .payTable td {
+  padding: 14px 9px;
+  border-bottom: 1px solid var(--hairline);
+  max-width: 195px;
+  min-width: 105px;
+  overflow-wrap: anywhere;
+}
+.owner .payTable th {
+  background: #fcf5f8;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.owner .payTable tr:hover td {
+  background: #fffbfc;
+}
+.owner .payTable a {
+  font-weight: 650;
+  color: var(--wine);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.owner .paymentBadge {
+  display: inline-block;
+  border-radius: 9px;
+  padding: 6px 10px;
+  background: #f7edf3;
+  color: #64204a;
+  font-weight: 650;
+  font-size: 13px;
+}
+.owner .paymentBadge.under_verification {
+  background: #fff2df;
+  color: #8b460e;
+}
+.owner .paymentBadge.rejected {
+  background: #fce8ed;
+  color: #a11940;
+}
+.owner .paymentBadge.paid {
+  background: #f0eafe;
+  color: #53348d;
+}
+.owner .paymentInfo small {
+  margin-top: 12px;
+}
+.owner .reviewPanel fieldset {
+  margin-top: 16px;
+}
+.owner .paymentInfo .proof {
+  display: block;
+  max-height: 260px;
+  object-fit: contain;
+  margin: 12px 0;
+}
+.owner .audit {
+  margin-top: 16px;
+  border-top: 1px solid var(--hairline);
+  font-size: 14px;
+}
+.owner .audit summary {
+  cursor: pointer;
+  padding: 14px 0;
+  color: var(--wine);
+  font-weight: 600;
+}
+.owner .audit > div {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.owner .audit small {
+  font-size: 12px;
+}
+@media (max-width: 1120px) {
+  .owner .paymentMetrics,
+  .owner .payFilters,
+  .owner .methodSettings > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .owner .payTable table,
+  .owner .payTable tbody,
+  .owner .payTable tr {
+    display: block;
+  }
+  .owner .payTable tr {
+    border-top: 1px solid var(--hairline);
+    padding: 12px 0;
+  }
+  .owner .payTable td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    max-width: none;
+    border: 0;
+    text-align: right;
+  }
+  .owner .payTable td:before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-weight: 500;
+    text-align: left;
+  }
+  .owner .payTable td:first-child {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .owner .payTable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .owner .payFilters label:first-child,
+  .owner .payFilters label:last-child {
+    grid-column: 1/-1;
+  }
+  .owner .payFilters select {
+    font-size: 14px;
+    padding-inline: 6px;
+  }
+  .owner .paymentMetrics a {
+    padding: 14px 12px;
+    gap: 10px;
+  }
+  .owner .paymentMetrics {
+    gap: 8px;
+  }
+}
+@media (max-width: 450px) {
+  .owner .methodSettings > div {
+    grid-template-columns: 1fr;
+  }
+}

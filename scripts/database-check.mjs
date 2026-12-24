@@ -1,4 +1,4 @@
-import { PGlite } from "../.stage1-test/node_modules/@electric-sql/pglite/dist/index.js";
+import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 const db = new PGlite();
@@ -47,17 +47,31 @@ create publication supabase_realtime;
     tx = null,
     file = null,
     buyer = customer,
-  ) =>
-    (
-      await query(
-        "select place_order($1::jsonb,$2::jsonb,$3,$4,$5) as receipt",
-        [JSON.stringify(buyer), JSON.stringify(items), method, tx, file],
-      )
-    )[0].receipt;
+  ) => {
+    await role("service_role");
+    try {
+      return (
+        await query(
+          "select place_order($1::jsonb,$2::jsonb,$3,checkout_quote($2::jsonb,$3),$4,$5,$6,$7) as receipt",
+          [
+            JSON.stringify(buyer),
+            JSON.stringify(items),
+            method,
+            tx,
+            file,
+            method === "cod" ? null : "Test Sender",
+            method === "cod" ? null : "03001112222",
+          ],
+        )
+      )[0].receipt;
+    } finally {
+      await role("anon");
+    }
+  };
   const proof = "12345678-1234-4000-8000-123456789012.jpg";
   await db.exec(`insert into auth.users values(gen_random_uuid());
 
-update site_settings set delivery_fee=200,free_delivery_above=1000,jazzcash_number='test',jazzcash_title='test';`);
+update site_settings set delivery_fee=200,free_delivery_above=1000,jazzcash_number='test',jazzcash_title='test',jazzcash_enabled=true,bank_enabled=true, bank_title='Bank test',iban='PK00',bank_name='Test';`);
   const owner = (await query("select id from auth.users"))[0].id;
   await db.exec(
     readFileSync("supabase/setup/register-admin.sql", "utf8").replace(
@@ -71,6 +85,9 @@ update site_settings set delivery_fee=200,free_delivery_above=1000,jazzcash_numb
     "select * from order_items",
     "select * from inquiries",
     "select * from admin_users",
+    "select * from admin_history",
+    "select * from payment_attempts",
+    "select iban from site_settings",
     "select pickup_address from site_settings",
     "insert into orders default values",
     "update products set price=1",
@@ -81,10 +98,16 @@ update site_settings set delivery_fee=200,free_delivery_above=1000,jazzcash_numb
     await deny(sql);
   assert.equal((await query("select * from categories")).length, 10);
   assert.equal((await query("select * from products")).length, 1);
+  await deny("select * from track_order('AA-000001','03000000000')");
+  await deny(
+    "insert into storage.objects values ('payment-screenshots','12345678-1234-4000-8000-123456789012.jpg',null)",
+  );
+  await db.exec("reset role");
   await query(
     "insert into storage.objects values('payment-screenshots',$1,$2)",
     [proof, { size: 1024, mimetype: "image/jpeg" }],
   );
+  await role("anon");
   assert.equal((await query("select * from storage.objects")).length, 0);
   for (const bad of [
     [],
@@ -100,7 +123,10 @@ update site_settings set delivery_fee=200,free_delivery_above=1000,jazzcash_numb
     order([item], "cod", null, null, { ...customer, phone: "abcd" }),
     /mobile/,
   );
-  await assert.rejects(order([item], "jazzcash", "Test-123"), /screenshot/);
+  await assert.rejects(
+    order([item], "jazzcash", "Test-123", "fake.png"),
+    /screenshot/,
+  );
   await assert.rejects(
     order([item], "jazzcash", null, proof),
     /transaction ID/,
@@ -108,16 +134,26 @@ update site_settings set delivery_fee=200,free_delivery_above=1000,jazzcash_numb
   assert.equal(await order(), "AA-000001");
   await order([{ ...item, qty: 3 }], "jazzcash", " Test-123 ", proof);
   await assert.rejects(
-    order([item], "jazzcash", "test-123", proof),
+    order([item], "jazzcash", "test-123"),
     /transaction ID has already/,
   );
   await assert.rejects(
     order([item], "jazzcash", "other", proof),
     /screenshot has already/,
   );
+  await role("service_role");
   assert.deepEqual(
     await query("select * from track_order('AA-000001','03000000000')"),
-    [{ order_status: "new", tracking_number: null, courier_status: null }],
+    [
+      {
+        order_status: "new",
+        tracking_number: null,
+        courier_status: null,
+        payment_status: "cod_pending",
+        payment_method: "cod",
+        rejection_reason: null,
+      },
+    ],
   );
   assert.equal(
     (await query("select * from track_order('AA-000001','03000000001')"))
@@ -125,6 +161,11 @@ update site_settings set delivery_fee=200,free_delivery_above=1000,jazzcash_numb
     0,
   );
   await role("authenticated");
+  await assert.rejects(
+    query("select review_payment(gen_random_uuid(),now(),'approve')"),
+    /Admin access/,
+  );
+  await assert.rejects(query("select payment_summary()"), /Admin access/);
   assert.equal((await query("select * from orders")).length, 0);
   await deny("insert into admin_users values(gen_random_uuid())");
   await db.exec(
@@ -136,8 +177,8 @@ update site_settings set delivery_fee=200,free_delivery_above=1000,jazzcash_numb
       "select total::int,payment_status from orders order by order_number",
     ),
     [
-      { total: 1000, payment_status: "cod" },
-      { total: 1200, payment_status: "awaiting_verification" },
+      { total: 1000, payment_status: "cod_pending" },
+      { total: 1200, payment_status: "under_verification" },
     ],
   );
   await query("update products set is_active=false, sale_price=300");
@@ -159,6 +200,114 @@ update site_settings set delivery_fee=200,free_delivery_above=1000,jazzcash_numb
   await assert.rejects(
     order([item], "cod", null, null, { ...customer, phone: "03000000000" }),
     /Too many/,
+  );
+  // Payment flows run against actual PostgreSQL roles and constraints.
+  await role("authenticated");
+  const receiptByMethod = async (method) =>
+    (
+      await query(
+        "select order_number from orders where payment_method=$1 order by created_at limit 1",
+        [method],
+      )
+    )[0].order_number;
+  const cash = await receiptByMethod("cod"),
+    transfer = await receiptByMethod("jazzcash");
+  const review = (number, decision, reason = null) =>
+    query(
+      "select review_payment(id,updated_at,$2,$3) from orders where order_number=$1",
+      [number, decision, reason],
+    );
+  const payStatus = async (number) =>
+    (
+      await query("select payment_status from orders where order_number=$1", [
+        number,
+      ])
+    )[0].payment_status;
+  assert.equal(await payStatus(cash), "cod_pending");
+  await deny("update orders set payment_status='paid'");
+  await assert.rejects(review(cash, "approve"), /cannot be changed/);
+  await review(cash, "collect");
+  assert.equal(await payStatus(cash), "paid");
+  await assert.rejects(review(cash, "collect"), /cannot be changed/);
+  await review(cash, "refund");
+  assert.equal(await payStatus(cash), "refunded");
+  await assert.rejects(review(transfer, "reject", " "), /rejection reason/);
+  await review(transfer, "reject", "Incorrect reference");
+  assert.equal(await payStatus(transfer), "rejected");
+  await role("service_role");
+  const correction = (phone, tx) =>
+    query("select correct_transfer($1,$2,$3)", [transfer, phone, tx]);
+  const rejection = (
+    await query("select * from track_order($1,'03000000000')", [transfer])
+  )[0];
+  assert.equal(rejection.rejection_reason, "Incorrect reference");
+  assert(!("admin_note" in rejection));
+  await assert.rejects(correction("03000000001", "Fixed-1"), /Check the order/);
+  await assert.rejects(
+    correction("03000000000", "test-123"),
+    /already been used/,
+  );
+  await correction("03000000000", "Fixed-1");
+  await assert.rejects(correction("03000000000", "Fixed-2"), /Check the order/);
+  await role("authenticated");
+  assert.equal(await payStatus(transfer), "under_verification");
+  assert.equal(
+    (
+      await query(
+        "select admin_id from admin_history where action='Customer correction'",
+      )
+    )[0].admin_id,
+    null,
+  );
+  await review(transfer, "approve");
+  assert.equal(await payStatus(transfer), "paid");
+  assert.equal(
+    (
+      await query(
+        "select count(*)::int as n from admin_history where admin_id=$1 and action='Payment review'",
+        [owner],
+      )
+    )[0].n,
+    4,
+  );
+  assert.deepEqual(
+    (await query("select payment_summary() as metrics"))[0].metrics,
+    { today: 5, pending: 0, paid: 1200, cod: 2400 },
+  );
+  await role("anon");
+  await assert.rejects(
+    order([item], "jazzcash", "test-123", null, {
+      ...customer,
+      phone: "03000000003",
+    }),
+    /already been used/,
+  );
+  const bank = await order([item], "bank", "test-123", null, {
+    ...customer,
+    phone: "03000000003",
+  });
+  await role("authenticated");
+  assert.equal(await payStatus(bank), "under_verification");
+  await query("update site_settings set bank_enabled=false");
+  await role("anon");
+  await assert.rejects(order([item], "bank", "bank-123"), /not available/);
+  await role("service_role");
+  await assert.rejects(
+    query("select place_order($1,$2,'cod','{}')", [
+      { ...customer, phone: "03000000004" },
+      JSON.stringify([item]),
+    ]),
+    /changed/,
+  );
+  await assert.rejects(
+    query("select place_order($1,$2,'jazzcash','{}','ABC')", [
+      { ...customer, phone: "03000000004" },
+      JSON.stringify([item]),
+    ]),
+    /sender/,
+  );
+  console.log(
+    "COD collection, approval, refund, same-method duplicates, safe corrections, history, dashboard and method switches passed",
   );
   const black = "36C · Black",
     pink = "36C · Pink";

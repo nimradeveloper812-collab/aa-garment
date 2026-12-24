@@ -280,3 +280,54 @@
     margin-top: 0;
   }
 }
+
+.customer .copyRow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #dfccd7;
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.customer .copyRow > div {
+  min-width: 0;
+}
+.customer .copyRow small {
+  display: block;
+  font-size: 13px;
+  color: #71455e;
+}
+.customer .copyRow strong {
+  user-select: all;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.customer .copyRow button {
+  border: 1px solid #dcc6d0;
+  background: white;
+  color: var(--wine);
+  padding: 8px 12px;
+  min-height: 44px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.customer .paymentPanel .choice:has(:checked) {
+  background: #fff5f9;
+  border-radius: 10px;
+  padding-inline: 10px;
+}
+.customer .trackPayment {
+  padding: 16px 0;
+  margin: 15px 0;
+  border-block: 1px solid #e6d3dd;
+}
+.customer .trackPayment strong {
+  font-size: 22px;
+}
+.customer .trackPayment form {
+  text-align: left;
+}

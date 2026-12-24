@@ -6,6 +6,10 @@ import { OrderSteps, Meta, useShop, Photo, withColour } from "./Store";
 import { whatsapp, money } from "./lib/catalog";
 import {
   methods,
+  paymentLabels,
+  enabled,
+  getQuote,
+  correctTransfer,
   account,
   quote,
   submitOrder,
@@ -183,64 +187,74 @@ function Summary({ summary }) {
     </section>
   );
 }
-function Payment({ method, choose, total, proof }) {
-  const { settings, testMode: demo } = useShop();
-  const [copy, setCopy] = useState("Copy");
-  const dest = account(settings, method);
+function CopyValue({ title, value, amount = false }) {
+  const [label, set] = useState("Copy");
   return (
-    <section className="box">
+    <div className="copyRow">
+      <div>
+        <small>{title}</small>
+        <strong>{amount ? money(value) : value}</strong>
+      </div>
+      <button
+        type="button"
+        aria-label={"Copy " + title}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(String(value));
+            set("Copied");
+          } catch {
+            set("Select to copy");
+          }
+        }}
+      >
+        <span aria-live="polite">{label}</span>
+      </button>
+    </div>
+  );
+}
+function Payment({ method, choose, total, destination, checking }) {
+  const { settings, testMode } = useShop();
+  return (
+    <section className="box paymentPanel">
       <h2>Payment</h2>
       {Object.entries(methods).map(([m, label]) => {
-        const disabled = m !== "cod" && !account(settings, m);
+        const disabled = !enabled(settings, m);
         return (
-          <label className="choice" key={m}>
+          <label key={m} className="choice">
             <input
               type="radio"
               name="payment"
               checked={method === m}
               disabled={disabled}
-              onChange={() => {
-                choose(m);
-                setCopy("Copy");
-                proof.current = null;
-              }}
+              onChange={() => choose(m)}
             />
             {label}
             {disabled && <small>Unavailable</small>}
           </label>
         );
       })}
-      {dest && (
+      {checking && <p role="status">Checking the total with the shop…</p>}
+      {method === "cod" && <small>Pay in cash when your parcel arrives.</small>}
+      {method && method !== "cod" && (
         <div key={method} className="transfer">
-          <p>
-            {demo
-              ? "Do not send money. Try a sample transaction ID and a test image."
-              : "Send " +
-                money(total) +
-                " to this account, then enter your payment details."}
-          </p>
-          <div className="account">
-            <strong>
-              {dest.institution} · {dest.title}
-            </strong>
-            <div className="row">
-              <span>{dest.number}</span>
-              <button
-                type="button"
-                className="underline"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(dest.number);
-                    setCopy("Copied");
-                  } catch {
-                    setCopy("Select the number to copy");
-                  }
-                }}
-              >
-                {copy}
-              </button>
-            </div>
-          </div>
+          {destination && (
+            <>
+              <p>
+                {testMode
+                  ? "Practice only. Do not send money."
+                  : "Send the exact amount once, then enter the sender details below."}
+              </p>
+              <div className="account">
+                <strong>{destination.institution}</strong>
+                <CopyValue title="Account title" value={destination.title} />
+                <CopyValue
+                  title={method === "bank" ? "IBAN" : "Account number"}
+                  value={destination.number}
+                />
+                <CopyValue title="Amount (PKR)" value={total} amount />
+              </div>
+            </>
+          )}
           <Field
             label="Transaction ID"
             name="tx"
@@ -249,19 +263,32 @@ function Payment({ method, choose, total, proof }) {
             autoComplete="off"
           />
           <Field
+            label="Sender name"
+            name="sender_name"
+            minLength={2}
+            maxLength={100}
+          />
+          <Field
+            label="Sender mobile number"
+            name="sender_number"
+            type="tel"
+            placeholder="03XXXXXXXXX"
+            maxLength={24}
+          />
+          <Field
+            optional
             label="Payment screenshot"
             name="proof"
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png"
             onChange={(e) => {
-              proof.current = null;
-              const f = e.target.files[0];
+              const file = e.target.files[0];
               e.target.setCustomValidity(
-                f && f.size > 3145728 ? "Choose a file up to 3 MB." : "",
+                file && file.size > 3145728 ? "Choose a file up to 3 MB." : "",
               );
             }}
           />
-          <small>JPG, PNG or WebP · Up to 3 MB</small>
+          <small>JPG or PNG · Up to 3 MB</small>
         </div>
       )}
     </section>
@@ -271,12 +298,16 @@ export function Checkout() {
   const store = useShop(),
     nav = useNavigate();
   const demo = !!store.testMode;
-  const [method, choose] = useState("cod");
-  const proof = useRef(null),
-    form = useRef(null);
+  const [choice, choose] = useState("cod");
+  const method = enabled(store.settings, choice)
+    ? choice
+    : Object.keys(methods).find((m) => enabled(store.settings, m));
+  const form = useRef(null);
+  const [verification, verify] = useState(null);
+  const [revision, retry] = useState(0);
   const { busy, submit, error } = useFormAction();
   const summary = quote(store.cart, store);
-  const dest = account(store.settings, method);
+
   const issue = !summary.items.length
     ? "Your cart is empty."
     : summary.items.some((x) => !x.ok) || summary.items.length > 40
@@ -284,6 +315,33 @@ export function Checkout() {
       : summary.fee == null
         ? "Checkout will open when delivery rates are ready."
         : "";
+  const quoteKey = JSON.stringify([
+    summary,
+    method,
+    revision,
+    demo,
+    method && account(store.settings, method),
+  ]);
+  useEffect(() => {
+    if (demo || issue || !method) return;
+    let active = true;
+    getQuote(summary, method)
+      .then((data) => {
+        if (active) verify({ key: quoteKey, data });
+      })
+      .catch((e) => {
+        if (active) verify({ key: quoteKey, error: e.message });
+      });
+    return () => {
+      active = false;
+    };
+  }, [quoteKey, issue]);
+  const checked = verification?.key === quoteKey ? verification : null;
+  const dest = demo
+    ? account(store.settings, method)
+    : checked?.data?.destination;
+  const ready =
+    !!method && (demo || !!checked?.data) && (method === "cod" || !!dest);
   if (issue)
     return (
       <Page title="Checkout" privatePage>
@@ -294,6 +352,7 @@ export function Checkout() {
       </Page>
     );
   async function place(get) {
+    if (!ready) throw Error("Please wait for the confirmed amount.");
     const customer = {
       name: get("name"),
       phone: mobile(get("phone")),
@@ -312,11 +371,12 @@ export function Checkout() {
       testMode: demo,
       customer,
       method,
-      destination: dest,
+      verifiedQuote: checked?.data,
       summary,
       tx: online ? get("tx") : null,
       file: online ? form.current.elements.proof.files[0] : null,
-      proof,
+      senderName: online ? get("sender_name") : null,
+      senderNumber: online ? get("sender_number") : null,
     }).catch((error) => {
       if (/stock|unavailable|order details have changed/i.test(error.message))
         store.refresh();
@@ -368,7 +428,8 @@ export function Checkout() {
             method={method}
             choose={choose}
             total={summary.total}
-            proof={proof}
+            destination={dest}
+            checking={!demo && !!method && !checked}
           />
         </fieldset>
         <div className="checkoutSide">
@@ -378,13 +439,31 @@ export function Checkout() {
               Edit cart
             </Link>
           )}
-          {method !== "cod" && !dest && (
-            <p role="alert">Choose an available payment method.</p>
+          {!method && (
+            <p role="alert">
+              Payment methods are currently unavailable. Please contact the
+              shop.
+            </p>
+          )}
+          {checked?.error && (
+            <p role="alert">
+              {checked.error}{" "}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => {
+                  retry((n) => n + 1);
+                  store.refresh();
+                }}
+              >
+                Check again
+              </button>
+            </p>
           )}
           {error}
           <button
             className="btn w-full"
-            disabled={busy || store.busy || (method !== "cod" && !dest)}
+            disabled={busy || store.busy || !ready}
           >
             {busy
               ? "Placing order…"
@@ -431,8 +510,8 @@ export function Success() {
           {demo
             ? "Test total " + money(summary.total) + ". No payment is due."
             : method === "cod"
-              ? "Pay " + money(summary.total) + " on delivery."
-              : "Your payment is waiting for verification. Please do not pay again."}
+              ? "COD Pending · Pay " + money(summary.total) + " on delivery."
+              : "Payment under verification. Please do not pay again."}
         </p>
       </div>
       <Summary summary={summary} />
@@ -471,7 +550,7 @@ export function Track() {
             throw Error(
               "No matching order. Check your order number and mobile number.",
             );
-          set(found);
+          set({ ...found, number, phone: mobile(get("phone")) });
         })}
       >
         <p>
@@ -496,11 +575,52 @@ export function Track() {
         <section className="confirmation" role="status">
           <small>Order status</small>
           <strong className="capitalize">{result.order_status}</strong>
+          <div className="trackPayment">
+            <small>Payment · {methods[result.payment_method]}</small>
+            <strong>{paymentLabels[result.payment_status]}</strong>
+            {result.payment_status === "rejected" && (
+              <>
+                <p>{result.rejection_reason}</p>
+                {["new", "confirmed"].includes(result.order_status) && (
+                  <Correction
+                    result={result}
+                    onSuccess={() =>
+                      set({ ...result, payment_status: "under_verification" })
+                    }
+                  />
+                )}
+              </>
+            )}
+          </div>
           <p>Tracking number: {result.tracking_number || "Not assigned"}</p>
           <p>Courier status: {result.courier_status || "No update yet"}</p>
         </section>
       )}
     </Page>
+  );
+}
+function Correction({ result, onSuccess }) {
+  const { busy, submit, error } = useFormAction();
+  return (
+    <form
+      onSubmit={submit(async (get) => {
+        await correctTransfer(result.number, result.phone, get("corrected"));
+        onSuccess();
+      })}
+    >
+      <small>Use the ID from your original transfer. Do not pay again.</small>
+      <Field
+        label="Corrected Transaction ID"
+        name="corrected"
+        minLength={3}
+        maxLength={100}
+        autoComplete="off"
+      />
+      {error}
+      <button disabled={busy} className="btn w-full mt-3">
+        {busy ? "Sending…" : "Resubmit for verification"}
+      </button>
+    </form>
   );
 }
 export function Inquiry() {

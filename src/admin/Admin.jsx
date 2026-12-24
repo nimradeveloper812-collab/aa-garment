@@ -11,7 +11,8 @@ import {
   useLocation,
 } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { api, Input, useAction, read } from "./common";
+import { api, Input, useAction, ownerSession, setOwnerToken } from "./common";
+import { Payments } from "./Payments";
 import { Dashboard, Orders, Order } from "./Orders";
 import { Products, ProductForm, Categories } from "./Products";
 import { Settings, Inquiries } from "./Settings";
@@ -19,10 +20,12 @@ import { StockProvider, StockBell } from "./StockAlerts";
 import "./admin.css";
 import "./catalogue.css";
 import "./stockAlerts.css";
-const sectionIcons = ["grid", "bag", "tag", "layers", "chat", "sliders"];
+import "./payments.css";
+const sectionIcons = ["grid", "bag", "box", "tag", "layers", "chat", "sliders"];
 const sections = [
   "Overview",
   "Orders",
+  "Payments",
   "Products",
   "Categories",
   "Inquiries",
@@ -38,14 +41,10 @@ function Login({ retry }) {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         run(async () => {
-          const { error } = await api.auth.signInWithPassword({
+          await ownerSession("login", {
             email: f.get("email").trim(),
             password: f.get("password"),
           });
-          if (error)
-            throw Error(
-              "Unable to sign in. Check your email, password and internet connection.",
-            );
           retry();
         });
       }}
@@ -94,51 +93,44 @@ export default function Admin() {
   useEffect(() => {
     if (!api) return;
     let alive = true,
-      seq = 0;
+      pending = false;
     async function check() {
-      const id = ++seq;
+      if (pending) return;
+      pending = true;
       try {
-        const { data, error } = await api.auth.getUser();
-        if (!alive || seq !== id) return;
-        if (!data.user) {
-          set(
-            error && error.name !== "AuthSessionMissingError"
-              ? "error"
-              : "login",
-          );
-          return;
-        }
-        const ok = await read(api.rpc("is_admin"));
-        if (alive && id === seq) set(ok === true ? "ready" : "denied");
-      } catch {
-        if (alive && id === seq) set("error");
+        await ownerSession("session");
+        if (alive) set("ready");
+      } catch (error) {
+        if (!alive) return;
+        setOwnerToken(null);
+        set(
+          error.status === 401
+            ? "login"
+            : error.status === 403
+              ? "denied"
+              : "error",
+        );
+      } finally {
+        pending = false;
       }
     }
-    const { data } = api.auth.onAuthStateChange((event, session) => {
-      if (!session) {
-        seq++;
-        set("login");
-      } else if (event !== "INITIAL_SESSION")
-        setTimeout(() => {
-          if (alive) check();
-        }, 0);
-    });
     check();
+    const timer = setInterval(check, 60000);
     window.addEventListener("focus", check);
     return () => {
       alive = false;
-      data.subscription.unsubscribe();
+      clearInterval(timer);
       window.removeEventListener("focus", check);
     };
-  }, [rev]);
+  }, [rev, loc.pathname]);
   useEffect(() => {
     showMenu(false);
   }, [loc.key]);
   async function logout() {
     set("checking");
     try {
-      const { error } = await api.auth.signOut({ scope: "local" });
-      set(error ? "error" : "login");
+      await ownerSession("logout");
+      set("login");
     } catch {
       set("error");
     }
@@ -146,6 +138,8 @@ export default function Admin() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [loc.pathname]);
+  if (!localPreview && status === "ready" && loc.pathname === "/admin/login")
+    return <Navigate to="/admin" replace />;
   const title =
     sections.find((x) =>
       loc.pathname.startsWith("/admin/" + x.toLowerCase()),
@@ -243,6 +237,7 @@ export default function Admin() {
                 {!localPreview && (
                   <>
                     <Route index element={<Dashboard />} />
+                    <Route path="payments" element={<Payments />} />
                     <Route path="orders" element={<Orders />} />
                     <Route path="orders/:id" element={<Order />} />
                     <Route path="orders/:id/print" element={<Order print />} />

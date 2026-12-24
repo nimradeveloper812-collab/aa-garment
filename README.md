@@ -1,6 +1,15 @@
-# aa-garment
+# AA Garments
 
-AA Garments is a mobile storefront built with Vite, React, Tailwind and Supabase.
+AA Garments is a Pakistan-only shop with prices in PKR. React, Vite and Tailwind power the storefront and owner panel. A Cloudflare Worker serves the built site, protects admin routes and handles guest requests. Supabase provides PostgreSQL, Auth, Realtime and persistent file storage.
+
+Read the [payment and hosting guide](PAYMENTS-SETUP.md) before enabling checkout. It covers database upgrades, the Worker, test orders and launch checks.
+
+## Taking payments
+
+1. In **Admin → Settings**, enter the delivery fee and enable the payment methods the shop accepts. Check the account details against the real account. Leaving the delivery fee blank pauses checkout.
+2. Open **Payments** to search by order number, phone or transaction ID. Filter by date, method or status, and choose an order to open it. Treat downloaded CSV files as private customer data.
+3. For JazzCash, Easypaisa and bank transfers, check the actual deposit in your account before approving. A screenshot alone is insufficient. If the details are incorrect, reject the payment with a customer-facing reason. Customers can use **Track Order** with their order number and mobile to submit a corrected ID.
+4. For cash on delivery, confirm collection only when you have received the money. Changing the delivery status leaves the payment status unchanged. Record a refund only after returning the money yourself.
 
 ## Managing products
 
@@ -21,7 +30,7 @@ For practice, run `npm run offline` and open `Admin Preview.html` beside `Previe
 - Adding to cart reserves nothing. A successful order deducts the ordered units immediately, including orders awaiting payment verification. A cancelled order restores them once for options still tracked. Reopening the order checks and deducts stock again. Payment rejection alone does not cancel an order. Inspect returned goods before adding them back manually.
 - Renamed or newly added options start at zero. Removed options lose their counts when saved. Turning tracking off and saving clears all counts for the product and ends automatic restoration of earlier orders. If another order or edit changed the stock while you were editing, reload before entering your changes again.
 
-For an existing Supabase project with migrations 001 through 004 already applied, run only [005_variant_stock.sql](supabase/migrations/005_variant_stock.sql) once before enabling tracking in the connected admin. Existing products keep their manual availability until you enter counts. The public catalogue includes quantities for visible products. Only the owner can set them. Checkout locks and updates products within the order transaction.
+Variant stock was introduced in [005_variant_stock.sql](supabase/migrations/005_variant_stock.sql). Existing products keep their manual availability until you enter counts. The public catalogue includes quantities for visible products. Only the owner can set them. Checkout locks and updates products within the order transaction.
 
 ## Low stock alerts
 
@@ -30,20 +39,10 @@ For an existing Supabase project with migrations 001 through 004 already applied
 3. The admin bell counts options and puts the lowest quantity first. Choose an alert to edit that exact quantity. **Products → Low stock** filters the product list. Restocking above the limit clears an alert and allows a new notification if the option runs low again.
 4. The signed-in admin listens for order changes and checks the catalogue every minute and when the window regains focus. Current alerts appear on the overview and Products page on the next visit. On supported browsers, open the bell and enable **Browser notifications** to see new alerts while the connected admin tab is open in the background. Closing the tab stops delivery. The offline practice version uses in-panel notifications only.
 
-To save custom limits on a connected shop with migration 005 already installed, run [006_low_stock_alerts.sql](supabase/migrations/006_low_stock_alerts.sql) once. The default of 3 also works with 005 alone. Apply 005 first if the shop is still on 004.
+Custom limits were introduced in [006_low_stock_alerts.sql](supabase/migrations/006_low_stock_alerts.sql). The connected shop now requires migrations through [007_manual_payments.sql](supabase/migrations/007_manual_payments.sql).
 
 ## Development
 
 Product images are stored in the existing `products.images` array. A colour-specific entry adds an encoded `#aa-colour=` fragment to its storage path. The shared helpers in `src/lib/productPhotos.js` remove the fragment before requesting the file. Untagged paths remain general photos. Photo assignments use the original database schema.
 
-Use Node 24. Run `npm ci`, copy `.env.example` to `.env.local` and set the public Supabase project URL and publishable key. Never commit passwords, secret keys or service credentials. Run `npm run dev`. For an offline sample catalogue run `npm run offline` and open Preview.html beside the public directory.
-
-For a fresh Supabase project only, disable public and anonymous signups, run the numbered scripts in supabase/migrations in order, create the owner in Auth, substitute the confirmed UID in supabase/setup/register-admin.sql in SQL Editor and run supabase/tests/verify.sql. Do not reinstall on an initialized database.
-
-## Render Static Site
-
-Use branch main, root directory empty, build command `npm ci && npm run build`, publish directory `dist`. Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Render. VITE_SITE_URL is optional when RENDER_EXTERNAL_URL is set. Add a rewrite from `/*` to `/index.html`. After verifying a custom domain in Render, set VITE_SITE_URL to its HTTPS origin and rebuild. Rebuild after catalogue changes to update the sitemap.
-
-## Launch checks
-
-Refresh the shop, tracking and protected admin routes directly. Check anonymous access and owner sign-in. Confirm delivery charges, payment destinations, support details and product availability before accepting orders. Test checkout, private proof access, tracking and sign-out with controlled data. Courier booking is pending integration.
+Use Node 24. Run `npm ci`, configure `.env.local` as described in the [setup guide](PAYMENTS-SETUP.md), then run `npm run dev` for development or `npm run cloudflare:dev` for the local Worker. Run `npm test` for isolated database and Worker tests. A static file server on its own cannot run the connected checkout or admin login. Courier booking is pending integration.

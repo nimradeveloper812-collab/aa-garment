@@ -1,3 +1,4 @@
+import { methods } from "../lib/orders";
 import { useState } from "react";
 import {
   api,
@@ -80,7 +81,12 @@ export function Settings() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     run(async () => {
-      const values = {};
+      const values = Object.fromEntries(
+        Object.keys(methods).map((m) => [
+          m + "_enabled",
+          f.has(m + "_enabled"),
+        ]),
+      );
       for (const [group, fields] of groups) {
         for (const k of fields) {
           const val = f.get(k).trim();
@@ -98,10 +104,14 @@ export function Settings() {
         }
         if (
           ["JazzCash", "Easypaisa", "Bank transfer"].includes(group) &&
-          fields.some((k) => values[k]) &&
+          values[
+            Object.keys(methods).find((k) => methods[k] === group) + "_enabled"
+          ] &&
           !fields.every((k) => values[k])
         )
-          throw Error("Fill all " + group + " fields or leave them all blank.");
+          throw Error(
+            "Fill all " + group + " fields or switch this method off.",
+          );
       }
       if (
         !confirm(
@@ -125,10 +135,26 @@ export function Settings() {
       <h1>Settings</h1>
       <p>
         Leave delivery fee blank to pause checkout. Enter 0 for free delivery.
-        Leave a payment account blank to turn it off.
+        Switch off a payment method to keep its details for later.
       </p>
       <form onSubmit={save}>
         <fieldset disabled={busy}>
+          <section className="panel methodSettings">
+            <h2>Payment methods</h2>
+            <small>Choose which options customers can use at checkout.</small>
+            <div>
+              {Object.entries(methods).map(([key, title]) => (
+                <label key={key} className="check">
+                  <input
+                    type="checkbox"
+                    name={key + "_enabled"}
+                    defaultChecked={data[key + "_enabled"] ?? key === "cod"}
+                  />
+                  {title}
+                </label>
+              ))}
+            </div>
+          </section>
           <div className="fields">
             {groups.map(([group, keys]) => (
               <section className="panel" key={group}>

@@ -386,7 +386,7 @@ export async function catalog() {
       db
         .from("site_settings")
         .select(
-          "whatsapp_number,whatsapp_default_message,instagram_url,tiktok_url,email,delivery_fee,free_delivery_above,about_text,jazzcash_number,jazzcash_title,easypaisa_number,easypaisa_title,bank_name,iban,bank_title",
+          "whatsapp_number,whatsapp_default_message,instagram_url,tiktok_url,email,delivery_fee,free_delivery_above,about_text,cod_enabled,jazzcash_enabled,easypaisa_enabled,bank_enabled",
         )
         .maybeSingle(),
     ),
