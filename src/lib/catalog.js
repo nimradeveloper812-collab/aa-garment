@@ -295,10 +295,35 @@ const featured = [...reelStyles, ...displayOrder.map((i) => samples[i])].map(
   sampleProduct,
 );
 // Sample checkout runs locally. A published product replaces the entire sample range.
-function sampleStore() {
+export const localPreview = location.protocol === "file:";
+export const previewKey = "aa-preview-catalogue-1";
+// Private to the offline preview. Never use local edits for the connected shop.
+export function previewCatalogue() {
+  if (!localPreview) throw Error("Open the offline preview to practise.");
+  try {
+    const saved = JSON.parse(localStorage.getItem(previewKey));
+    if (saved?.categories && saved?.products) return saved;
+  } catch {
+    // The sample shop can still be browsed with browser storage turned off.
+  }
   return {
-    categories,
-    products: featured,
+    categories: categories.map((c, i) => ({
+      ...c,
+      id: String(c.id),
+      sort_order: i + 1,
+    })),
+    products: featured.map((p) => ({
+      ...p,
+      category_id: String(p.category_id),
+      is_active: true,
+    })),
+  };
+}
+function sampleStore() {
+  const source = localPreview && previewCatalogue();
+  return {
+    categories: source ? source.categories : categories,
+    products: source ? source.products.filter((p) => p.is_active) : featured,
     testMode: true,
     settings: {
       instagram_url: instagram,
@@ -315,7 +340,7 @@ function sampleStore() {
   };
 }
 export function storefront(data) {
-  return data.products.length ? data : sampleStore();
+  return data.testMode || data.products.length ? data : sampleStore();
 }
 export let db;
 export async function catalog() {

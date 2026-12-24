@@ -1,12 +1,22 @@
+import { localPreview } from "../lib/catalog";
+import { Wordmark } from "../App";
 import { Icon } from "../Store";
 import { useEffect, useState } from "react";
-import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import {
+  Link,
+  NavLink,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { api, Input, useAction, read } from "./common";
 import { Dashboard, Orders, Order } from "./Orders";
 import { Products, ProductForm, Categories } from "./Products";
 import { Settings, Inquiries } from "./Settings";
 import "./admin.css";
+import "./catalogue.css";
 const sectionIcons = ["grid", "bag", "tag", "layers", "chat", "sliders"];
 const sections = [
   "Overview",
@@ -74,6 +84,7 @@ function Login({ retry }) {
   );
 }
 export default function Admin() {
+  const [menu, showMenu] = useState(false);
   const [status, set] = useState("checking"),
     [rev, bump] = useState(0);
   const loc = useLocation();
@@ -119,7 +130,7 @@ export default function Admin() {
     };
   }, [rev]);
   useEffect(() => {
-    window.scrollTo(0, 0);
+    showMenu(false);
   }, [loc.key]);
   async function logout() {
     set("checking");
@@ -144,18 +155,18 @@ export default function Admin() {
         <meta name="robots" content="noindex,nofollow" />
         <meta name="referrer" content="no-referrer" />
       </Helmet>
-      {!api ? (
+      {!api && !localPreview ? (
         <div className="panel login">
           Open Start AA Garments.cmd to use the connected admin panel.
         </div>
-      ) : status === "checking" ? (
+      ) : !localPreview && status === "checking" ? (
         <p role="status">Checking access…</p>
-      ) : status === "login" ? (
+      ) : !localPreview && status === "login" ? (
         <div className="loginShell">
-          <img src="/edit-0.jpg" alt="" />
+          <img src="/rose-morning.jpg" alt="" />
           <Login retry={retry} />
         </div>
-      ) : status !== "ready" ? (
+      ) : !localPreview && status !== "ready" ? (
         <section className="panel login">
           <p role="alert">
             {status === "denied"
@@ -168,41 +179,82 @@ export default function Admin() {
       ) : (
         <>
           <div className="adminBar noPrint">
-            <Link to="/admin" className="wordmark">
-              AA Garments <small>Admin</small>
-            </Link>
-            <button onClick={logout}>Sign out</button>
+            <Wordmark to={localPreview ? "/admin/products" : "/admin"} />
+            <span className="ownerType">
+              {localPreview ? "Practice" : "Admin"}
+            </span>
+            <div className="adminActions">
+              <Link to="/">
+                <Icon name="diagonal" /> View store
+              </Link>
+              {!localPreview && <button onClick={logout}>Sign out</button>}
+            </div>
           </div>
           <div className="workspace">
-            <aside className="adminMenu noPrint" aria-label="Store management">
-              {sections.map((x, i) => (
-                <NavLink
-                  end={!i}
-                  key={x}
-                  to={i ? "/admin/" + x.toLowerCase() : "/admin"}
-                >
-                  <Icon name={sectionIcons[i]} /> {x}
-                </NavLink>
-              ))}
-              <Link to="/">
-                <Icon name="diagonal" />
-                View store
-              </Link>
+            <button
+              type="button"
+              aria-expanded={menu}
+              aria-controls="ownerMenu"
+              className="menuToggle noPrint"
+              onClick={() => showMenu(!menu)}
+            >
+              <Icon name={menu ? "close" : "menu"} />{" "}
+              {menu
+                ? "Close menu"
+                : localPreview && title === "Overview"
+                  ? "Products"
+                  : title}{" "}
+              <Icon name="down" />
+            </button>
+            <aside
+              id="ownerMenu"
+              className={"adminMenu noPrint" + (menu ? " opened" : "")}
+              aria-label="Store management"
+            >
+              <strong>Store manager</strong>
+              {sections.map(
+                (x, i) =>
+                  (!localPreview || ["Products", "Categories"].includes(x)) && (
+                    <NavLink
+                      end={!i}
+                      key={x}
+                      onClick={() => showMenu(false)}
+                      to={i ? "/admin/" + x.toLowerCase() : "/admin"}
+                    >
+                      <Icon name={sectionIcons[i]} /> {x}
+                    </NavLink>
+                  ),
+              )}
             </aside>
             <main className="work" key={loc.pathname}>
+              {localPreview && (
+                <div className="practiceNote">
+                  Practice mode · Changes stay in this browser.
+                </div>
+              )}
               <Routes>
-                <Route index element={<Dashboard />} />
-                <Route path="orders" element={<Orders />} />
-                <Route path="orders/:id" element={<Order />} />
-                <Route path="orders/:id/print" element={<Order print />} />
+                {!localPreview && (
+                  <>
+                    <Route index element={<Dashboard />} />
+                    <Route path="orders" element={<Orders />} />
+                    <Route path="orders/:id" element={<Order />} />
+                    <Route path="orders/:id/print" element={<Order print />} />
+                    <Route path="inquiries" element={<Inquiries />} />
+                    <Route path="settings" element={<Settings />} />
+                  </>
+                )}
                 <Route path="products" element={<Products />} />
                 <Route path="products/:id" element={<ProductForm />} />
                 <Route path="categories" element={<Categories />} />
-                <Route path="inquiries" element={<Inquiries />} />
-                <Route path="settings" element={<Settings />} />
                 <Route
                   path="*"
-                  element={<Link to="/admin">Return to overview</Link>}
+                  element={
+                    localPreview ? (
+                      <Navigate to="/admin/products" replace />
+                    ) : (
+                      <Link to="/admin">Return to overview</Link>
+                    )
+                  }
                 />
               </Routes>
             </main>

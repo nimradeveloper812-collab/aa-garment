@@ -18,6 +18,10 @@ const result = await build({
   },
 });
 const files = result.output;
+writeFileSync(
+  "Admin Preview.html",
+  '<!doctype html><html lang="en"><meta charset="utf-8"><title>AA Garments admin preview</title><meta http-equiv="refresh" content="0; url=Preview.html#/admin/products"><a href="Preview.html#/admin/products">Open practice catalogue</a></html>',
+);
 const css = files.find((f) => f.fileName.endsWith(".css")).source;
 const js = files
   .find((f) => f.type === "chunk")

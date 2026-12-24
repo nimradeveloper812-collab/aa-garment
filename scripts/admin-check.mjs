@@ -1,7 +1,9 @@
 import { chromium } from "playwright-core";
 import { createServer, preview } from "vite";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({ channel: "msedge" });
+const browser = await chromium.launch({
+  channel: process.env.TEST_BROWSER || "msedge",
+});
 const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const errors = [];
 p.on("pageerror", (e) => errors.push(e.message));
@@ -10,6 +12,11 @@ p.setDefaultTimeout(9500);
 const show = (text) => p.getByText(text, { exact: true }).first().waitFor();
 const click = (text) => p.getByText(text, { exact: true }).first().click();
 const field = (name) => p.getByLabel(name, { exact: true });
+const menu = async (label) => {
+  if (!(await p.locator(".adminMenu").isVisible()))
+    await p.locator(".menuToggle").click();
+  await p.locator(".adminMenu").getByText(label, { exact: true }).click();
+};
 const check = async () =>
   assert.ok(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -70,6 +77,7 @@ const login = async () => {
 };
 try {
   live = await preview({ preview: { host: "127.0.0.1" } });
+  await p.route("https://**", (route) => route.abort());
   await p.goto(live.resolvedUrls.local[0] + "admin/settings");
   await show("Store sign in");
   await check();
@@ -158,10 +166,11 @@ try {
   authorized = true;
   await login();
   await show("Latest new orders");
+  assert.equal(await p.locator(".wa").count(), 0);
   await check();
   await p.screenshot({ path: "artwork/admin-overview.jpg", fullPage: true });
-  await click("Orders");
-  await click("Waiting for verification");
+  await menu("Orders");
+  await click("Review payments");
   await click("AA-000123");
   await show("Refresh screenshot");
   await check();
@@ -180,35 +189,63 @@ try {
   await click("Print / Share");
   await p.getByText(/Cash to collect: Rs. 0/).waitFor();
   assert.equal(order.order_status, "confirmed");
-  await click("Products");
+  await menu("Products");
   await click("Add product");
   await field("Product name").fill("Rose Test");
   await p.locator(".work select").selectOption("cat");
-  await field("Price (Rs.)").fill("2400");
-  await field("Sizes, separated by commas").fill("M,L");
+  await field("Regular price (Rs.)").fill("2400");
+  await click("M");
+  await click("L");
+  await click("Black");
+  await click("Pink");
+  await p.locator(".availability summary").click();
+  await p.getByRole("button", { name: "M · Pink", exact: true }).click();
   await field("Add photos").setInputFiles(["public/rose.jpg", "public/1.jpg"]);
   await click("Set cover");
+  assert.equal(uploads, 0);
   await check();
   await click("Save product");
-  await show("Rose Test");
+  await p.locator(".stockItem").getByText("Rose Test").waitFor();
   assert.equal(uploads, 2);
   assert.equal(content.products[0].slug, "rose-test");
-  await click("Hidden");
-  await show("Active");
-  await click("In stock");
-  await show("Sold out");
+  assert.deepEqual(content.products[0].sizes, [
+    "M · Black",
+    "L · Black",
+    "L · Pink",
+  ]);
+  assert.equal(content.products[0].is_active, false);
+  await click("Quick edit");
+  await field("Sale price (Rs.)").fill("1950");
+  await p.getByLabel("Show in shop", { exact: false }).check();
+  await p.getByLabel("In stock", { exact: false }).uncheck();
+  await click("Save changes");
+  await p.locator(".stockState .sold").waitFor();
+  assert.equal(content.products[0].sale_price, 1950);
+  assert.equal(content.products[0].in_stock, false);
+  assert.equal(content.products[0].is_active, true);
   await click("Edit");
+  await field("Product name").fill("Updated name");
+  await click("Save product");
+  await p.locator(".stockItem").getByText("Updated name").waitFor();
+  assert.deepEqual(content.products[0].sizes, [
+    "M · Black",
+    "L · Black",
+    "L · Pink",
+  ]);
+  assert.equal(uploads, 2);
+  await click("Edit");
+  await click("Remove product");
   await click("Delete product");
-  await show("No products found.");
-  await click("Categories");
+  await show("Add your first product");
+  await menu("Categories");
   await field("Category name").fill("Sample");
   await click("Add category");
   await show("Category saved.");
   assert.equal(content.categories.length, 2);
-  await click("Inquiries");
+  await menu("Inquiries");
   await click("Mark replied");
   await show("Marked as replied.");
-  await click("Settings");
+  await menu("Settings");
   await field("Delivery fee (Rs.)").fill("200");
   await click("Save settings");
   await show("Settings saved.");

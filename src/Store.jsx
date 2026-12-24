@@ -16,7 +16,13 @@ const useShop = () => useContext(Context);
 const shop = (c) => "/shop?category=" + encodeURIComponent(c.slug);
 const path = (p) => "/product/" + encodeURIComponent(p.slug);
 const asset = (s) =>
-  location.protocol === "file:" ? "public/" + s : demo ? "/" + s : s;
+  location.protocol === "file:"
+    ? s.startsWith("data:image/")
+      ? s
+      : "public/" + s
+    : demo
+      ? "/" + s
+      : s;
 const icons = {
   box: "m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v4",
   play: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z",
@@ -1660,11 +1666,7 @@ function Product({ quick, initial, editing, close }) {
         <nav aria-label="Breadcrumb" className="wrap crumbs">
           <Link to="/">Home</Link>
           <Link to="/shop">Shop</Link>
-          {category && (
-            <Link to={shop(category)}>
-              {category.name}
-            </Link>
-          )}
+          {category && <Link to={shop(category)}>{category.name}</Link>}
           <span aria-current="page">{p.name}</span>
         </nav>
       )}

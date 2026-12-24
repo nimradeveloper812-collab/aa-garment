@@ -15,9 +15,7 @@
 .owner .adminBar,
 .owner .tools,
 .owner .bill,
-.owner .orderRow,
-.owner .productRow,
-.owner .galleryRow {
+.owner .orderRow {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -33,17 +31,6 @@
   border-bottom: 1px solid #ebd7df;
   margin: auto;
   max-width: 1280px;
-}
-.owner .wordmark {
-  font: 30px var(--font-serif);
-  color: var(--wine);
-  letter-spacing: -1.4px;
-}
-.owner .wordmark small {
-  display: inline;
-  letter-spacing: 1px;
-  font: 600 10px var(--font-sans);
-  text-transform: uppercase;
 }
 .owner .workspace {
   display: grid;
@@ -116,7 +103,6 @@
   font-size: 12px;
 }
 .owner .tools,
-.owner .productRow,
 .owner .orderRow {
   display: flex;
 }
@@ -248,19 +234,6 @@
   padding: 10px 0;
   border-bottom: 1px solid #f5e7ed;
 }
-.owner .productRow img,
-.owner .galleryRow img {
-  width: 78px;
-  height: 78px;
-  object-fit: cover;
-  border-radius: 7px;
-}
-.owner .galleryRow {
-  margin: 14px 0;
-}
-.owner .productRow .tools {
-  margin-left: auto;
-}
 .owner .proof {
   display: block;
   margin: 14px auto;
@@ -294,16 +267,8 @@
     font-size: 14px;
     background: #f5e7ed;
   }
-  .owner .adminMenu a:last-child {
-    grid-column: 1/-1;
-    background: none;
-    text-decoration: underline;
-  }
   .owner .fields {
     display: block;
-  }
-  .owner .wordmark {
-    font-size: 25px;
   }
   .owner .metrics {
     grid-template-columns: 1fr 1fr;
@@ -311,9 +276,6 @@
   }
   .owner .metrics a {
     padding: 13px;
-  }
-  .owner .productRow .tools {
-    margin-left: 0;
   }
   .owner .tools a,
   .owner button {
@@ -357,6 +319,7 @@
   box-shadow: 0 16px 65px #4121370e;
 }
 .loginShell > img {
+  object-position: 78% 50%;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -385,12 +348,6 @@
 .owner .adminMenu a:not(.active):hover {
   background: #f5e7ed;
 }
-.owner .adminBar .wordmark {
-  letter-spacing: 0.035em;
-}
-.owner .adminBar .wordmark small {
-  margin-left: 8px;
-}
 @media (max-width: 730px) {
   .owner .loginShell {
     grid-template-columns: 1fr;
@@ -399,7 +356,7 @@
   }
   .loginShell > img {
     height: 130px;
-    object-position: center 34%;
+    object-position: 79% 25%;
   }
 }
 @media screen {
@@ -412,18 +369,6 @@
   }
   .owner .adminBar {
     padding-block: 20px;
-  }
-  .owner .adminBar .wordmark {
-    font: 500 30px/1 var(--font-serif);
-    letter-spacing: 0.045em;
-  }
-  .owner .adminBar .wordmark small {
-    font: 600 11px var(--font-sans);
-    letter-spacing: 0.1em;
-    background: #f5e7ed;
-    padding: 6px 10px;
-    border-radius: 4px;
-    vertical-align: middle;
   }
   .owner .workspace {
     grid-template-columns: 204px minmax(0, 1fr);
@@ -458,10 +403,6 @@
     font-size: 15px;
     min-height: 48px;
     padding: 12px;
-  }
-  .owner .adminMenu a:last-child {
-    border-top: 1px solid var(--border);
-    margin-top: 14px;
   }
   .owner .adminMenu svg,
   .owner .work svg {
@@ -583,95 +524,13 @@
   .owner .noOrders small {
     margin-top: 6px;
   }
-  .owner .inventorySearch {
-    margin: 26px 0;
-  }
-  .owner .inventorySearch .tools,
   .owner .filterOrders .tools {
     gap: 6px;
   }
-  .owner .inventorySearch button,
   .owner .filterOrders .tools button {
     font-size: 14px;
     border-radius: 22px;
     min-height: 42px;
-  }
-  .owner .productRow {
-    padding: 14px 18px;
-    gap: 14px;
-  }
-  .owner .productRow img {
-    width: 66px;
-    height: 66px;
-    border-radius: 8px;
-  }
-  .owner .productRow .tools {
-    margin-block: 0;
-  }
-  .owner .productRow button[aria-pressed="true"] {
-    color: #672044;
-    background: #f8e9f0;
-    border-color: #ebd7df;
-  }
-  .owner .productRow button[aria-pressed="false"] {
-    color: #843821;
-    background: #fff5ec;
-    border-color: #e9cfb9;
-  }
-  .owner .previewLine {
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    margin: 18px 0;
-  }
-  .previewLine img,
-  .previewLine > span {
-    display: grid;
-    place-items: center;
-    width: 96px;
-    height: 112px;
-    object-fit: cover;
-    color: #705364;
-    background: #fbf0f3;
-    border-radius: 6px;
-    font-size: 13px;
-    flex: none;
-  }
-  .owner .draftCard details {
-    margin: 16px 0 0;
-    border-top: 1px solid var(--border);
-    padding-top: 16px;
-  }
-  .draftCard summary {
-    cursor: pointer;
-  }
-  .draftCard details div {
-    max-height: 180px;
-    overflow: auto;
-  }
-  .draftCard details span {
-    display: inline-block;
-    margin: 6px 6px 0 0;
-    padding: 5px 9px;
-    background: #fbf0f3;
-    font-size: 13px;
-    border-radius: 4px;
-  }
-  .owner .work .optionsTitle {
-    margin-top: 26px;
-    padding-top: 20px;
-    border-top: 1px solid var(--border);
-  }
-  .owner .formActions {
-    position: sticky;
-    z-index: 1;
-    bottom: 0;
-    border-top: 1px solid var(--border);
-    padding: 12px 0;
-    background: #faf6f8;
-  }
-  .owner .formActions .danger {
-    margin-left: auto;
   }
   .owner .filterOrders .fields {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -708,14 +567,6 @@
     .owner .adminBar {
       padding-block: 12px;
     }
-    .owner .adminBar .wordmark {
-      font-size: 22px;
-    }
-    .owner .adminBar .wordmark small {
-      font-size: 9px;
-      margin-left: 1px;
-      padding: 4px;
-    }
     .owner .adminMenu {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       background: none;
@@ -729,13 +580,6 @@
       gap: 6px;
       padding: 9px 2px;
       font-size: 13px;
-    }
-    .owner .adminMenu a:last-child {
-      margin: 0;
-      flex-direction: row;
-      justify-content: center;
-      min-height: 40px;
-      border: 0;
     }
     .owner .work .metrics {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -758,24 +602,6 @@
       width: 100%;
       margin-bottom: 6px;
     }
-    .owner .work .productRow .tools {
-      gap: 6px;
-      flex: 1 0 100%;
-    }
-    .owner .productRow .tools > * {
-      flex: 1;
-      padding-inline: 4px;
-      text-align: center;
-    }
-    .owner .work .productRow > div:first-of-type {
-      flex: 1;
-    }
-    .owner .productRow {
-      padding: 12px;
-    }
-    .owner .formActions {
-      padding-bottom: max(12px, env(safe-area-inset-bottom));
-    }
   }
 }
 .owner .work .tools {
@@ -785,33 +611,11 @@
 .owner .work > .tools:first-child {
   width: 100%;
 }
-.owner .work .formActions {
-  width: 100%;
-  box-shadow: 0 -10px 12px #faf6f877;
-}
-.owner .formActions .primary {
-  min-width: 148px;
-}
 .owner .work .saveNotice {
   display: flex;
   align-items: center;
   gap: 18px;
   justify-content: space-between;
-}
-@media (min-width: 1001px) {
-  .editProduct .fields > div:nth-child(2) {
-    position: sticky;
-    top: 12px;
-  }
-}
-@media (max-width: 440px) {
-  .owner .adminBar .wordmark {
-    font-size: 20px;
-  }
-  .owner .formActions button {
-    min-width: 0;
-    flex: 1;
-  }
 }
 .owner .deskGuide {
   margin-top: 18px;
@@ -861,52 +665,6 @@
 .owner .urlEdit small {
   margin: 9px 0;
 }
-.owner .optionPicker {
-  margin: 20px 0;
-}
-.owner .optionPicker legend {
-  font-weight: 650;
-  font-size: 15px;
-}
-.owner .optionPicker fieldset > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 9px 0;
-}
-.owner .optionPicker button {
-  padding: 8px 11px;
-  min-width: 44px;
-  min-height: 44px;
-  font-size: 14px;
-  border-radius: 6px;
-}
-.owner .optionPicker button[aria-pressed="true"] {
-  color: #602041;
-  background: #f8e6ee;
-  border: 1px solid #a95077;
-}
-.owner .optionPicker button[aria-pressed="true"]:before {
-  content: "✓";
-  margin-right: 4px;
-}
-.owner .optionPicker input {
-  font-size: 15px;
-}
-.owner .work .inventoryAction {
-  background: #fff7fa;
-  color: #682249;
-  border-color: #dbb9cb;
-}
-.owner .work .inventoryAction:hover {
-  background: #f8e6ee;
-}
-.owner .productRow small {
-  margin-top: 2px;
-}
-.owner .work .inventorySearch button:focus-visible {
-  outline-offset: 2px;
-}
 .owner .adminMenu a.active,
 .owner .primary {
   background: #631e41;
@@ -917,19 +675,5 @@
 @media (max-width: 650px) {
   .deskGuide > div {
     grid-template-columns: 1fr;
-  }
-  .owner .work .productRow .tools {
-    display: grid;
-    grid-template-columns: 0.6fr 1.2fr 1.2fr;
-    gap: 5px;
-  }
-  .owner .work .productRow .tools > * {
-    font-size: 13px;
-  }
-  .owner .work .productRow .tools a {
-    align-self: stretch;
-    display: flex;
-    align-items: center;
-    justify-content: center;
   }
 }

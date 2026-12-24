@@ -7,5 +7,6 @@ supabase/.temp/
 .stage1-test/
 artwork/
 Preview.html
+Admin Preview.html
 STAGE-*.md
 supabase/setup/install.txt

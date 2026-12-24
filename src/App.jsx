@@ -24,9 +24,13 @@ import {
   shop,
   reelsPath,
 } from "./Store";
-function Wordmark() {
+export function Wordmark({ to = "/" }) {
   return (
-    <Link to="/" className="brand" aria-label="AA Garments home">
+    <Link
+      to={to}
+      className="brand"
+      aria-label={to === "/" ? "AA Garments home" : "AA Garments admin"}
+    >
       <svg aria-hidden="true" viewBox="0 0 74 48" fill="currentColor">
         <path d="M1 43c4.5-.7 6-2.7 8-7L24 3h1.6l15 34.5c1.6 3.7 3 5 6.4 5.5v1H30v-1c4.7-.5 5.3-1.8 3.8-5.5L22.9 11.3 12 36.6C10.4 41 11.8 42.4 16 43v1H1Z" />
         <path d="M25.8 43c3-1 4.7-3 6.2-6.5L47 3h1.5L64 38c1.6 3.4 3.8 4.6 7.8 5v1H54v-1c4-.5 5-1.5 3.7-5l-11.6-27-11.6 26c-1.4 3.4-1.1 5.2 3.3 6v1h-12Z" />
@@ -271,7 +275,8 @@ export default function App() {
     return () => window.removeEventListener("focus", refresh);
   }, []);
   // Remember the visible part of each listing when the shopper opens a product.
-  const positionKey = loc.key === "default" ? loc.pathname + loc.search : loc.key;
+  const positionKey =
+    loc.key === "default" ? loc.pathname + loc.search : loc.key;
   useEffect(() => {
     const positions = scrollPositions.current;
     if (positions.size > 60) positions.delete(positions.keys().next().value);

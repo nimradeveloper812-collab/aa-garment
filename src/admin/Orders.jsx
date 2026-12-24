@@ -134,6 +134,24 @@ export function Dashboard() {
         waiting
       ) : (
         <>
+          <div className="catalogueShortcuts">
+            <Link to="/admin/products">
+              <Icon name="tag" />
+              <span>
+                <strong>Manage products</strong>
+                <small>Change prices, photos, sizes and colours</small>
+              </span>
+              <Icon name="arrow" />
+            </Link>
+            <Link to="/admin/categories">
+              <Icon name="layers" />
+              <span>
+                <strong>Manage categories</strong>
+                <small>Organise your shop menu</small>
+              </span>
+              <Icon name="arrow" />
+            </Link>
+          </div>
           <details className="deskGuide">
             <summary>How do I manage my store?</summary>
             <div>

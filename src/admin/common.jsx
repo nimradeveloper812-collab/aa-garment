@@ -88,7 +88,7 @@ export function useAction() {
       setBusy(false);
     }
   }
-  return { busy, run, message };
+  return { busy, run, message, clearMessage: () => set(null) };
 }
 export function Input({ title, name, type = "text", ...props }) {
   const Tag = type === "area" ? "textarea" : "input";
