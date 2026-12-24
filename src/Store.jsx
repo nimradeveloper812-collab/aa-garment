@@ -18,6 +18,7 @@ const path = (p) => "/product/" + encodeURIComponent(p.slug);
 const asset = (s) =>
   location.protocol === "file:" ? "public/" + s : demo ? "/" + s : s;
 const icons = {
+  box: "m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v4",
   play: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z",
   tag: "M3 3h8l10 10-8 8L3 11ZM8 8h.1",
   layers: "M2 7 12 2l10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5",
@@ -209,36 +210,47 @@ function Cards({ rows, selections }) {
   );
 }
 // The category art stays available while the owner builds the live catalogue.
-const categoryArt = {
-  pjs: 0,
-  lingerie: 1,
-  "bridal-sets": 2,
-  bras: 3,
-  bottoms: 4,
-  underwear: 5,
-  tops: 6,
-  "winter-nightwear": 9,
-  shapewear: 10,
-  stockings: 11,
+const categoryImages = {
+  pjs: "edit-0.jpg",
+  bras: "collection-bras.jpg",
+  lingerie: "collection-lingerie.jpg",
+  "bridal-sets": "edit-1.jpg",
+  underwear: "collection-underwear.jpg",
+  "winter-nightwear": "collection-winter-nightwear.jpg",
+  tops: "collection-tops.jpg",
+  shapewear: "collection-shapewear.jpg",
+  bottoms: "18.jpg",
+  stockings: "11.jpg",
 };
 function CategoryPhoto({ category, products }) {
+  const { testMode } = useShop();
+  if (testMode && Object.hasOwn(categoryImages, category.slug))
+    return (
+      <img
+        className="photo"
+        loading="lazy"
+        alt=""
+        src={assetHero.replace("rose.jpg", categoryImages[category.slug])}
+      />
+    );
   const product = products.find(
     (p) => p.category_id === category.id && p.images.length,
   );
-  if (product || !Object.hasOwn(categoryArt, category.slug))
-    return <Photo p={product} />;
-  return (
-    <img
-      className="photo"
-      loading="lazy"
-      alt=""
-      src={assetHero.replace("rose.jpg", categoryArt[category.slug] + ".jpg")}
-    />
-  );
+  return <Photo p={product} />;
 }
 function Collections({ items, rail = false }) {
   const { products } = useShop();
   const ref = useRef(null);
+  const [canScroll, setCanScroll] = useState(false);
+  useEffect(() => {
+    if (!rail) return;
+    const node = ref.current;
+    const observer = new ResizeObserver(() => {
+      setCanScroll(node.scrollWidth > node.clientWidth + 1);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [rail, items.length]);
   function move(direction) {
     const el = ref.current;
     const end = el.scrollWidth - el.clientWidth;
@@ -261,7 +273,7 @@ function Collections({ items, rail = false }) {
           <Link className="allLink" to="/shop">
             View all
           </Link>
-          {items.length > 1 && (
+          {canScroll && items.length > 1 && (
             <div className="arrows">
               <button aria-label="Previous categories" onClick={() => move(-1)}>
                 <Icon name="arrow" />
@@ -327,8 +339,8 @@ const edits = [
     label: "Sleepwear & intimates",
     title: "Slow mornings,",
     accent: "softer nights.",
-    copy: "Satin pyjamas, delicate lace and soft layers for evenings in.",
-    image: "rose.jpg",
+    copy: "Discover satin pyjamas, delicate lingerie and everyday essentials made for comfort.",
+    image: "rose-morning.jpg",
     alt: "Rose satin pyjamas with ivory piping in soft window light",
     look: "rose-satin-pj-set",
   },
@@ -348,7 +360,7 @@ const edits = [
     title: "Delicate",
     accent: "lace.",
     copy: "Discover lace details and soft satin in our lingerie collection.",
-    image: "8.jpg",
+    image: "collection-lingerie.jpg",
     look: "ruby-lace-slip",
     alt: "Deep red satin slip with lace trim",
     action: "Explore lingerie",
@@ -498,7 +510,9 @@ function Feature() {
       />
       <div>
         <div className="campaignCopy" aria-live="polite" aria-atomic="true">
-          <span className="label">{slide.label}</span>
+          <span className="label">
+            <Icon name="stars" /> {slide.label}
+          </span>
           <h1>
             {slide.title}
             <br />
@@ -513,19 +527,13 @@ function Feature() {
                   : "Explore collections")}{" "}
               <Icon name="arrow" />
             </Link>
-            <button
-              className="guideJump"
-              onClick={() => {
-                document
-                  .getElementById("guideTitle")
-                  ?.focus({ preventScroll: true });
-                document
-                  .getElementById("buying-guide")
-                  ?.scrollIntoView({ block: "center" });
-              }}
-            >
-              How to shop
-            </button>
+            {products.some((p) => p.reel) ? (
+              <Link className="shopReels" to={reelsPath}>
+                <Icon name="play" /> Shop Reels
+              </Link>
+            ) : (
+              <GuideLink />
+            )}
           </div>
         </div>
         {slides.length > 1 && (
@@ -549,16 +557,6 @@ function Feature() {
               ))}
               <span>0{slides.length}</span>
             </div>
-            {look && (
-              <Link to={path(look)} className="lookLink">
-                <Photo p={look} />
-                <span>
-                  <small>Shop the look</small>
-                  {look.name}
-                </span>
-                <Icon name="diagonal" />
-              </Link>
-            )}
             <div className="slideArrows">
               {[-1, 1].map((step) => (
                 <button
@@ -578,13 +576,37 @@ function Feature() {
           </div>
         )}
       </div>
+      {look && (
+        <Link to={path(look)} className="lookLink">
+          <Icon name="bag" />
+          Shop the look
+          <Icon name="diagonal" />
+        </Link>
+      )}
     </section>
+  );
+}
+function GuideLink() {
+  return (
+    <button
+      className="guideJump"
+      onClick={() => {
+        document.getElementById("guideTitle")?.focus({ preventScroll: true });
+        document
+          .getElementById("buying-guide")
+          ?.scrollIntoView({ block: "center" });
+      }}
+    >
+      How to shop
+    </button>
   );
 }
 function FitGuide({ to = "/inquiry", bra = false }) {
   return (
     <details className="fit">
-      <summary>Size guide</summary>
+      <summary>
+        Size guide <Icon name="down" />
+      </summary>
       <p>Use a soft tape and keep it level. Leave room to breathe.</p>
       <dl>
         {bra && (
@@ -629,6 +651,8 @@ const departments = {
   Essentials: ["bras", "underwear", "shapewear", "stockings"],
 };
 const reelCollection = "Shop Reels";
+export const reelsPath =
+  "/shop?department=" + encodeURIComponent(reelCollection);
 function inGroup(categories, name, p) {
   if (name === reelCollection) return Boolean(p.reel);
   return (
@@ -660,47 +684,15 @@ function DepartmentLinks({ active, onChange }) {
 }
 function CollectionEdit() {
   const { categories, products } = useShop();
-  const groups = Object.keys(departments)
-    .map((name, index) => ({
-      name,
-      index,
-      rows: products.filter((p) => inGroup(categories, name, p)),
-    }))
-    .filter((g) => g.rows.length);
-  if (groups.length < 2)
-    return (
-      <section className="wrap">
-        <Collections items={categories} rail />
-      </section>
-    );
+  const order = Object.keys(categoryImages);
+  const rank = (c) =>
+    order.includes(c.slug) ? order.indexOf(c.slug) : order.length;
+  const visible = categories.filter(
+    (c) => !products.length || products.some((p) => p.category_id === c.id),
+  );
   return (
-    <section className="wrap edits">
-      <div className="row">
-        <h2>
-          Shop by <em>collection</em>
-        </h2>
-        <Link to="/shop">
-          View all <Icon name="arrow" />
-        </Link>
-      </div>
-      <div className="editGrid">
-        {groups.map(({ name, index, rows }) => (
-          <Link key={name} to={"/shop?department=" + encodeURIComponent(name)}>
-            <img
-              alt=""
-              loading="lazy"
-              src={assetHero.replace("rose.jpg", "edit-" + index + ".jpg")}
-            />
-            <div>
-              <span>{name}</span>
-              <Icon name="diagonal" />
-            </div>
-            <small>
-              {rows.length} {rows.length === 1 ? "style" : "styles"}
-            </small>
-          </Link>
-        ))}
-      </div>
+    <section className="wrap collectionsShelf" aria-label="Shop by category">
+      <Collections items={visible.sort((a, b) => rank(a) - rank(b))} rail />
     </section>
   );
 }
@@ -739,42 +731,9 @@ function Home() {
         title="Women’s sleepwear & lingerie"
         desc="Explore AA Garments Pakistan for satin pyjamas, lingerie, bridal sets and everyday essentials."
       />
-      <nav className="styleRail" aria-label="Shop collections">
-        {products.some((p) => p.reel) && (
-          <Link
-            className="shopReels"
-            to={"/shop?department=" + encodeURIComponent(reelCollection)}
-          >
-            <Icon name="play" /> {reelCollection}
-          </Link>
-        )}
-        {products.some(
-          (p) => p.sale_price != null && p.sale_price < p.price,
-        ) && (
-          <Link className="saleLink" to="/shop?sale=yes">
-            Sale
-          </Link>
-        )}
-        {[
-          "pjs",
-          "bras",
-          "lingerie",
-          "bridal-sets",
-          "winter-nightwear",
-          "shapewear",
-          "underwear",
-        ].map((slug) => {
-          const c = categories.find((c) => c.slug === slug);
-          return c && products.some((p) => p.category_id === c.id) ? (
-            <Link key={slug} to={shop(c)}>
-              {slug === "pjs" ? "Pyjamas" : c.name}
-            </Link>
-          ) : null;
-        })}
-      </nav>
       <Feature />
-      <ShoppingFinder />
       {categories.length > 0 && <CollectionEdit />}
+      <ShoppingFinder />
       {products.length > 0 && <Highlights />}
       <ShoppingGuide />
       <section className="storyBand">
@@ -833,7 +792,7 @@ const assetHero =
   location.protocol === "file:" ? "public/rose.jpg" : "/rose.jpg";
 export function matchesCategory(c, term) {
   const synonyms = {
-    pjs: "pyjamas pajamas night suits sleepwear satin",
+    pjs: "pjs pyjamas pajamas night suits sleepwear satin",
     lingerie: "lace slips",
     "bridal-sets": "robes wedding",
     "winter-nightwear": "fleece warm",
@@ -1029,6 +988,7 @@ function ShoppingFinder() {
           )}
         </nav>
       )}
+      <GuideLink />
     </section>
   );
 }
@@ -1036,10 +996,10 @@ function Shop() {
   const { products, categories } = useShop();
   const [q, set] = useSearchParams();
   const [expanded, toggle] = useState(false);
-  const [large, setLarge] = useState(false);
+  const large = q.get("view") === "large";
   const update = (key, value) => {
     const n = new URLSearchParams(q);
-    n.delete("page");
+    if (key !== "view") n.delete("page");
     if (key === "department" || key === "category") {
       if (key === "department") n.delete("category");
       else if (n.get("department") !== reelCollection) n.delete("department");
@@ -1049,7 +1009,7 @@ function Shop() {
     }
     if (value) n.set(key, value);
     else n.delete(key);
-    set(n);
+    set(n, { replace: key === "view" });
   };
   const filter = q.get("category"),
     sort = q.get("sort");
@@ -1163,6 +1123,13 @@ function Shop() {
   ].filter(Boolean).length;
   if (sort)
     rows.sort((a, b) => (price(a) - price(b)) * (sort === "low" ? 1 : -1));
+  const cover = Object.hasOwn(categoryImages, filter)
+    ? categoryImages[filter]
+    : reelsOnly
+      ? "collection-lingerie.jpg"
+      : "edit-" +
+        Math.max(0, Object.keys(departments).indexOf(department)) +
+        ".jpg";
   const limit = 12,
     pages = Math.ceil(rows.length / limit),
     page = Math.max(1, Math.min(pages, parseInt(q.get("page")) || 1));
@@ -1173,19 +1140,7 @@ function Shop() {
         className="catalogueHead"
         style={{
           "--collection-art":
-            'url("' +
-            assetHero.replace(
-              "rose.jpg",
-              "edit-" +
-                Math.max(
-                  0,
-                  Object.entries(departments).findIndex(
-                    ([d, slugs]) => d === department || slugs.includes(filter),
-                  ),
-                ) +
-                ".jpg",
-            ) +
-            '")',
+            'url("' + assetHero.replace("rose.jpg", cover) + '")',
         }}
       >
         <div className="catalogueIntro">
@@ -1218,7 +1173,7 @@ function Shop() {
             type="search"
             defaultValue={term}
             aria-label="Search this collection"
-            placeholder="Search by style, size or colour"
+            placeholder="Style, size or colour"
           />
           <button aria-label="Find styles">
             <Icon name="search" />
@@ -1261,7 +1216,7 @@ function Shop() {
                 title={i ? "Large photos" : "Compact grid"}
                 aria-label={i ? "Large photos" : "Compact grid"}
                 aria-pressed={large === Boolean(i)}
-                onClick={() => setLarge(Boolean(i))}
+                onClick={() => update("view", i ? "large" : "")}
               >
                 <Icon name={icon} />
               </button>
@@ -1430,12 +1385,20 @@ function Qty({ n, set, item = "item" }) {
     </div>
   );
 }
-function Gallery({ p }) {
+function Gallery({ p, colour, onColour }) {
   const dialog = useRef(null);
   const [index, setIndex] = useState(0);
-  const i = index < p.images.length ? index : 0;
-  const move = (step) =>
-    setIndex((i + step + p.images.length) % p.images.length);
+  const shades = p.colourPhotos && Object.keys(p.colourPhotos);
+  const i = shades
+    ? Math.max(0, shades.indexOf(colour))
+    : index < p.images.length
+      ? index
+      : 0;
+  function show(j) {
+    if (shades) onColour(shades[j]);
+    else setIndex(j);
+  }
+  const move = (step) => show((i + step + p.images.length) % p.images.length);
   if (!p.images.length)
     return (
       <div>
@@ -1458,7 +1421,10 @@ function Gallery({ p }) {
             key={src + j}
             className={"thumb " + (i === j ? "chosen" : "")}
             aria-pressed={i === j}
-            onClick={() => setIndex(j)}
+            aria-label={
+              shades ? "Select " + shades[j] : "View photo " + (j + 1)
+            }
+            onClick={() => show(j)}
           >
             <Photo p={p} i={j} />
           </button>
@@ -1595,12 +1561,17 @@ function Product({ quick, initial, editing, close }) {
           .filter((k) => requested?.[k])
           .map((k) => [k, requested[k]]),
       );
+      const defaults = Object.fromEntries(
+        dimensions(p?.sizes || [])
+          .fields.filter((f) => f.values.length === 1)
+          .map((f) => [f.key, f.values[0]]),
+      );
       return p?.sizes.some((v) => {
         const row = variant(v);
         return Object.keys(choice).every((k) => choice[k] === row[k]);
       })
-        ? choice
-        : {};
+        ? { ...defaults, ...choice }
+        : defaults;
     }),
     [n, N] = useState(editing?.qty || 1),
     [msg, M] = useState("");
@@ -1689,7 +1660,11 @@ function Product({ quick, initial, editing, close }) {
         <nav aria-label="Breadcrumb" className="wrap crumbs">
           <Link to="/">Home</Link>
           <Link to="/shop">Shop</Link>
-          {category && <Link to={shop(category)}>{category.name}</Link>}
+          {category && (
+            <Link to={shop(category)}>
+              {category.name}
+            </Link>
+          )}
           <span aria-current="page">{p.name}</span>
         </nav>
       )}
@@ -1717,7 +1692,16 @@ function Product({ quick, initial, editing, close }) {
         {quick ? (
           <Photo p={withColour(p, selected.colour)} />
         ) : (
-          <Gallery p={withColour(p, selected.colour)} />
+          <Gallery
+            p={p}
+            colour={selected.colour}
+            onColour={(value) =>
+              pick(
+                fields.find((f) => f.key === "colour"),
+                value,
+              )
+            }
+          />
         )}
         <div>
           {editing ? (
@@ -1752,7 +1736,9 @@ function Product({ quick, initial, editing, close }) {
             </div>
           )}
           {!quick && (
-            <p className="my-5 whitespace-pre-line">{p.description}</p>
+            <p className="styleDescription whitespace-pre-line">
+              {p.description}
+            </p>
           )}
           {p.in_stock && p.sizes?.length ? (
             <>
@@ -1808,14 +1794,16 @@ function Product({ quick, initial, editing, close }) {
                   Selected <strong>{size}</strong>
                 </p>
               )}
-              <strong>Quantity</strong>
-              <Qty n={n} set={N} />
-              <button className="btn w-full mt-5" onClick={() => add(false)}>
-                {editing ? "Save changes" : "Add to cart"}
-              </button>
+              <div className="purchaseRow">
+                <Qty n={n} set={N} />
+                <button className="btn" onClick={() => add(false)}>
+                  <Icon name={editing ? "check" : "bag"} />
+                  {editing ? "Save changes" : "Add to cart"}
+                </button>
+              </div>
               {!editing && (
                 <button
-                  className="btn outlineBtn w-full mt-3"
+                  className="btn outlineBtn w-full mt-3 buyNow"
                   onClick={() => add(true)}
                 >
                   Buy now

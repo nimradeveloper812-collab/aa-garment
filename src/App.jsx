@@ -22,7 +22,21 @@ import {
   Missing,
   Icon,
   shop,
+  reelsPath,
 } from "./Store";
+function Wordmark() {
+  return (
+    <Link to="/" className="brand" aria-label="AA Garments home">
+      <svg aria-hidden="true" viewBox="0 0 74 48" fill="currentColor">
+        <path d="M1 43c4.5-.7 6-2.7 8-7L24 3h1.6l15 34.5c1.6 3.7 3 5 6.4 5.5v1H30v-1c4.7-.5 5.3-1.8 3.8-5.5L22.9 11.3 12 36.6C10.4 41 11.8 42.4 16 43v1H1Z" />
+        <path d="M25.8 43c3-1 4.7-3 6.2-6.5L47 3h1.5L64 38c1.6 3.4 3.8 4.6 7.8 5v1H54v-1c4-.5 5-1.5 3.7-5l-11.6-27-11.6 26c-1.4 3.4-1.1 5.2 3.3 6v1h-12Z" />
+        <path d="M6 35c18-24 39 14 60-10C48 54 25 15 6 35Z" />
+        <path d="M63 5c0 5 2 7 6 7-4 .3-6 2-6 7-.5-5-2-6.7-6-7 4 0 5.5-2 6-7Z" />
+      </svg>
+      <span>Garments</span>
+    </Link>
+  );
+}
 function load(key) {
   try {
     return JSON.parse(localStorage.getItem(key) || "[]").filter(
@@ -101,6 +115,21 @@ function BrowsePanel({ mode, close, categories, products, helpLinks }) {
             </button>
           </form>
         )}
+        {!query && (
+          <div className="browseShortcuts">
+            <Link to="/shop">
+              Shop all <Icon name="arrow" />
+            </Link>
+            {products.some((p) => p.reel) && (
+              <Link to={reelsPath}>
+                <Icon name="play" /> Shop Reels
+              </Link>
+            )}
+            {products.some(
+              (p) => p.sale_price != null && p.sale_price < p.price,
+            ) && <Link to="/shop?sale=yes">Sale</Link>}
+          </div>
+        )}
         {styles.length > 0 && (
           <>
             <span className="label">Styles</span>
@@ -131,9 +160,16 @@ function BrowsePanel({ mode, close, categories, products, helpLinks }) {
         {!styles.length && !matches.length && (
           <p role="status">No matches. Try “pyjamas” or “bridal”.</p>
         )}
-        <Link to="/shop">
-          Shop all <Icon name="arrow" />
-        </Link>
+        {query && (
+          <Link
+            to={
+              styles.length ? "/shop?q=" + encodeURIComponent(query) : "/shop"
+            }
+          >
+            {styles.length ? "See all results" : "Shop all"}{" "}
+            <Icon name="arrow" />
+          </Link>
+        )}
         {!searching && helpLinks}
       </div>
     </dialog>
@@ -178,6 +214,7 @@ export default function App() {
     }
   }
 
+  const scrollPositions = useRef(new Map());
   const lastQuery = useRef(""),
     main = useRef(null),
     lastPath = useRef(null),
@@ -233,8 +270,18 @@ export default function App() {
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, []);
+  // Remember the visible part of each listing when the shopper opens a product.
+  const positionKey = loc.key === "default" ? loc.pathname + loc.search : loc.key;
+  useEffect(() => {
+    const positions = scrollPositions.current;
+    if (positions.size > 60) positions.delete(positions.keys().next().value);
+    const remember = () => positions.set(positionKey, window.scrollY);
+    window.addEventListener("scroll", remember, { passive: true });
+    return () => window.removeEventListener("scroll", remember);
+  }, [positionKey]);
   useEffect(() => {
     P("");
+    const restore = scrollPositions.current.get(positionKey);
     const categoryChanged =
       new URLSearchParams(lastQuery.current).get("category") !==
       new URLSearchParams(loc.search).get("category");
@@ -247,18 +294,18 @@ export default function App() {
         requestAnimationFrame(() =>
           main.current?.focus({ preventScroll: true }),
         );
-      window.scrollTo(0, 0);
+      window.scrollTo(0, restore ?? 0);
     } else if (loc.pathname === "/shop") {
       const oldPage = new URLSearchParams(lastQuery.current).get("page");
       if (oldPage !== new URLSearchParams(loc.search).get("page")) {
         main.current?.focus({ preventScroll: true });
-        window.scrollTo(0, 0);
+        window.scrollTo(0, restore ?? 0);
       }
     }
     lastPath.current = loc.pathname;
     lastQuery.current = loc.search;
     if (["/cart", "/checkout"].includes(loc.pathname) && data) refresh();
-  }, [loc.key]);
+  }, [positionKey]);
   useEffect(() => {
     if (!data) return;
     try {
@@ -303,6 +350,8 @@ export default function App() {
     (p) => "/product/" + encodeURIComponent(p.slug) === loc.pathname,
   );
   const wa = whatsapp(s, product);
+  const freeFrom = Number(s.free_delivery_above);
+  const query = new URLSearchParams(loc.search);
   const helpLinks = (
     <div className="footlinks">
       <Link to="/about">About us</Link>
@@ -313,6 +362,14 @@ export default function App() {
   );
   const navLinks = (
     <>
+      <Link
+        to="/shop"
+        aria-current={
+          loc.pathname === "/shop" && !loc.search ? "page" : undefined
+        }
+      >
+        Shop all
+      </Link>
       <button
         className="browseLink"
         aria-expanded={panel === "menu"}
@@ -320,8 +377,28 @@ export default function App() {
       >
         Collections <Icon name="down" />
       </button>
-      <Link to="/shop">Shop all</Link>
-      <Link to="/about">Our story</Link>
+      {["pjs", "bras", "lingerie", "bridal-sets"].map((slug) => {
+        const category = categories.find((c) => c.slug === slug);
+        return category &&
+          products.some((p) => p.category_id === category.id) ? (
+          <Link
+            key={slug}
+            to={shop(category)}
+            aria-current={query.get("category") === slug ? "page" : undefined}
+          >
+            {category.name}
+          </Link>
+        ) : null;
+      })}
+      {products.some((p) => p.sale_price != null && p.sale_price < p.price) && (
+        <Link
+          className="saleLink"
+          to="/shop?sale=yes"
+          aria-current={query.get("sale") === "yes" ? "page" : undefined}
+        >
+          Sale
+        </Link>
+      )}
     </>
   );
   return (
@@ -339,8 +416,19 @@ export default function App() {
       >
         Skip to main content
       </a>
-      <div className="strip" role="region" aria-label="Store information">
-        <Icon name="moon" /> Women’s sleepwear &amp; intimates · Pakistan
+      <div className="storeNotice" role="region" aria-label="Store information">
+        <Link to="/contact">
+          <Icon name="chat" /> Contact us
+        </Link>
+        <span>
+          <Icon name="truck" />
+          {freeFrom > 0 && Number(s.delivery_fee) > 0
+            ? "Free delivery on orders of " + money(freeFrom) + " and above"
+            : "Delivery across Pakistan"}
+        </span>
+        <Link to="/track">
+          <Icon name="box" /> Track order
+        </Link>
       </div>
       <header className="masthead">
         <button
@@ -351,14 +439,9 @@ export default function App() {
         >
           <Icon name="menu" />
         </button>
-        <Link className="brand" to="/">
-          <span className="wordmark">AA Garments</span>
-        </Link>
+        <Wordmark />
         <nav aria-label="Main">{navLinks}</nav>
         <div className="tools">
-          <Link className="trackingLink" to="/track">
-            Track order
-          </Link>
           <button
             aria-label="Search"
             aria-expanded={panel === "search"}
@@ -449,9 +532,7 @@ export default function App() {
       <footer>
         <div className="footgrid">
           <div>
-            <Link className="brand" to="/">
-              <span className="wordmark">AA Garments</span>
-            </Link>
+            <Wordmark />
             <p>
               Women’s sleepwear, bridal sets and everyday essentials in
               Pakistan.

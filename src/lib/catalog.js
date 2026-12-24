@@ -1,6 +1,5 @@
 import { bands, cups, combinations } from "./variants";
 import { instagram, reelStyles } from "./reelStyles";
-import { createClient } from "@supabase/supabase-js";
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: key } = import.meta.env;
 export const demo = location.protocol === "file:" || (!url && !key);
 const names = [
@@ -16,7 +15,11 @@ const names = [
   "Stockings",
 ];
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-const categories = names.map((name, id) => ({ id, name, slug: slug(name) }));
+const categories = names.map((name, id) => ({
+  id,
+  name: name === "PJs" ? "Pyjamas" : name,
+  slug: slug(name),
+}));
 // Sample styles only. Keep image numbers stable for existing saved items.
 const samples = [
   {
@@ -318,6 +321,7 @@ export let db;
 export async function catalog() {
   if (demo) return sampleStore();
   if (!url || !key) throw Error("Missing configuration");
+  const { createClient } = await import("@supabase/supabase-js");
   db ??= createClient(url, key, {
     auth: {
       storageKey: "aa-public",

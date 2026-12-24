@@ -53,19 +53,23 @@ function WhatsAppLink() {
       const bottom =
         window.innerHeight - parseFloat(getComputedStyle(button).bottom);
       const controls = document.querySelectorAll(
-        "main button, main .btn, main input, main select, main textarea, main summary, .reelInfo a, .bagTotals .row, .summary .row",
+        "main button, main .btn, main input, main select, main textarea, main summary, .styleName, .reelInfo a, .heroLinks a, .lookLink, .bagTotals .row, .summary .row",
       );
+      // Cards and rails can be visually reordered. Check the lower controls first.
+      const nearby = Array.from(controls, (el) => el.getBoundingClientRect())
+        .filter(
+          (r) =>
+            r.right > left &&
+            r.left < window.innerWidth &&
+            r.height > 0 &&
+            r.height < 100 &&
+            r.top < bottom + 4 &&
+            bottom - r.top < Math.min(205, bottom / 2),
+        )
+        .sort((a, b) => b.top - a.top);
       let edge = bottom;
-      for (const el of Array.from(controls).reverse()) {
-        const rect = el.getBoundingClientRect();
-        if (
-          rect.right > left &&
-          rect.top < edge + 4 &&
-          rect.bottom > edge - height - 4 &&
-          rect.height > 0 &&
-          rect.height < 100 &&
-          bottom - rect.top < 135
-        ) {
+      for (const rect of nearby) {
+        if (rect.top < edge + 4 && rect.bottom > edge - height - 4) {
           edge = rect.top - 10;
         }
       }
@@ -78,6 +82,7 @@ function WhatsAppLink() {
     }
     const observer = new ResizeObserver(schedule);
     observer.observe(document.getElementById("root"));
+    placeButton();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     return () => {
