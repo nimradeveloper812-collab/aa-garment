@@ -19,21 +19,41 @@ function fail(status, message) {
 }
 function headers(key, token) {
   if (!key) fail(503, "Shop configuration is incomplete.");
-  const h = { apikey: key, "Content-Type": "application/json" };
+  const h = {
+    apikey: key,
+    "Content-Type": "application/json",
+    "User-Agent": "AA-Garments-Worker/1.0",
+  };
   if (token || key.startsWith("eyJ"))
     h.Authorization = "Bearer " + (token || key);
   return h;
 }
+function serverHeaders(env) {
+  const key = env.SUPABASE_SECRET_KEY?.trim() || "";
+  if (
+    !/^sb_secret_[A-Za-z0-9_-]{16,}$/.test(key) &&
+    !/^eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+$/.test(key)
+  )
+    fail(503, "Shop configuration is incomplete.");
+  return headers(key);
+}
 function endpoint(env, path, options) {
-  return fetch(env.VITE_SUPABASE_URL + path, { ...options, redirect: "error" });
+  // Never forward credentials to a redirect. On this Worker compatibility
+  // date, manual mode returns 3xx as a non-OK response for the caller.
+  return fetch(env.VITE_SUPABASE_URL + path, {
+    ...options,
+    redirect: "manual",
+  });
 }
 async function rpc(env, name, body) {
   const result = await endpoint(env, "/rest/v1/rpc/" + name, {
     method: "POST",
-    headers: headers(env.SUPABASE_SECRET_KEY),
+    headers: serverHeaders(env),
     body: JSON.stringify(body),
   });
   if (!result.ok) {
+    if (result.status === 401 || result.status === 403)
+      fail(503, "The shop cannot verify payments right now. Contact the shop.");
     const error = await result.json().catch(() => ({}));
     if (error.code === "P0001") fail(400, error.message);
     if (error.code === "42501" || error.code === "PGRST202")
@@ -143,7 +163,7 @@ async function upload(env, file) {
   const res = await endpoint(env, proofRoot + path, {
     method: "POST",
     headers: {
-      ...headers(env.SUPABASE_SECRET_KEY),
+      ...serverHeaders(env),
       "Content-Type": file.type,
       "x-upsert": "false",
     },
@@ -237,7 +257,7 @@ async function checkout(env, request) {
     if (screenshot_path && e.status === 400)
       await endpoint(env, proofRoot.slice(0, -1), {
         method: "DELETE",
-        headers: headers(env.SUPABASE_SECRET_KEY),
+        headers: serverHeaders(env),
         body: JSON.stringify({ prefixes: [screenshot_path] }),
       }).catch(() => {});
     throw e;

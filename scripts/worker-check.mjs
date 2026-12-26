@@ -9,7 +9,7 @@ const limiter = { limit: async () => ({ success: !limited }) };
 const env = {
   VITE_SUPABASE_URL: "https://project.invalid",
   VITE_SUPABASE_ANON_KEY: "public",
-  SUPABASE_SECRET_KEY: "private",
+  SUPABASE_SECRET_KEY: "sb_secret_" + "example".repeat(4),
   LOGIN_LIMIT: limiter,
   ORDER_LIMIT: limiter,
   LOOKUP_LIMIT: limiter,
@@ -35,6 +35,7 @@ const real = globalThis.fetch;
 try {
   globalThis.fetch = async (url, opts) => {
     const path = new URL(url).pathname;
+    assert.equal(opts.redirect, "manual");
     assert.equal(new URL(url).origin, env.VITE_SUPABASE_URL);
     if (path === "/auth/v1/token")
       return Response.json({ access_token: "token", refresh_token: "refresh" });
@@ -43,7 +44,7 @@ try {
       assert.equal(opts.headers.Authorization, "Bearer token");
       return Response.json(allowed);
     }
-    assert.equal(opts.headers.apikey, "private");
+    assert.equal(opts.headers.apikey, env.SUPABASE_SECRET_KEY.trim());
     if (path.includes("/payment-screenshots/")) {
       uploaded = path.split("/").at(-1);
       return Response.json({});
@@ -160,6 +161,18 @@ try {
     200,
   );
   assert.equal((await send("/api/track", track)).status, 200);
+  const serviceKey = env.SUPABASE_SECRET_KEY;
+  env.SUPABASE_SECRET_KEY = "wrong-setting";
+  assert.equal((await send("/api/track", track)).status, 503);
+  env.SUPABASE_SECRET_KEY = "  " + serviceKey + "\n";
+  assert.equal((await send("/api/track", track)).status, 200);
+  for (const status of [401, 403]) {
+    globalThis.fetch = async () =>
+      Response.json({ message: "private diagnostic" }, { status });
+    const blocked = await send("/api/track", track);
+    assert.equal(blocked.status, 503);
+    assert.doesNotMatch(await blocked.text(), /private diagnostic/);
+  }
   console.log(
     "Worker admin protection, cookies, CSRF, throttling, optional proof and private uploads passed",
   );
